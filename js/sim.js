@@ -277,6 +277,29 @@ export function cmdBell(team) {
 }
 function leave(u) { const b = G.byId.get(u.in); u.in = 0; if (b) { if (BUILD[b.t].crew) b.crew = Math.max(0, (b.crew || 1) - 1); else b.gar = Math.max(0, (b.gar || 1) - 1); [u.x, u.z] = door(b, u.prev?.nx ?? b.x, u.prev?.nz ?? b.z + 9); } }
 function door(b, ax, az) { let bx = b.x, bz = b.z + b.s / 2 + .6, bd = 1e9; for (let j = b.z0 - 1; j <= b.z0 + b.s; j++) for (let i = b.x0 - 1; i <= b.x0 + b.s; i++) if (free(i + .5, j + .5)) { const e = Math.hypot(i + .5 - ax, j + .5 - az); if (e < bd) { bd = e; bx = i + .5; bz = j + .5; } } return [bx + G.R() * .3 - .15, bz + G.R() * .3 - .15]; }
+// ---------- Jobbmenyn och utforskning ----------
+export let known = null; export const setKnown = a => known = a; const isKnown = (x, z) => !known || known[(x | 0) + (z | 0) * N];
+const JOB = { food: ['berry', 'deer'], wood: ['tree'], gold: ['gold'], stone: ['stone'] };
+// Närmaste upptäckta ställe för ett jobb, sett från bybon
+export function findJob(u, r) {
+  let b = null, bd = 1e9; for (const n of G.nodes) { if (n.dead || !JOB[r].includes(n.k) || n.users >= NODE[n.k].max || !isKnown(n.x, n.z)) continue; const d = Math.hypot(n.x - u.x, n.z - u.z) + nearDropDist(n, u.team, r) * .8; if (d < bd && exposed(n)) { bd = d; b = n; } }
+  if (r === 'food') for (const f of G.bld) if (f.team === u.team && f.done && CROP[f.t] && !f.worker) { const d = Math.hypot(f.x - u.x, f.z - u.z) + nearDropDist(f, u.team, r) * .8 + 3; if (d < bd) { bd = d; b = f; } }
+  return b;
+}
+function nearDropDist(p, team, r) { let m = 60; for (const b of G.bld) if (b.team === team && b.done && BUILD[b.t].drop?.includes(r)) m = Math.min(m, Math.hypot(b.x - p.x, b.z - p.z)); return m; }
+export function cmdJob(us, r) { let n = 0, first = null; for (const u of us) if (u.t === 'vill') { if (u.in) leave(u); const m = findJob(u, r); if (m) { cmdGather([u], m); first ||= m; n++; } } return n ? first : null; }
+export function cmdExplore(us) { for (const u of us) if (!UNITS[u.t].siege) setOrder(u, { k: 'explore', bad: [] }); }
+function explore(u, dt) {
+  const o = u.o; if (u.hp < u.max * .45) { const h = G.bld.find(b => b.team === u.team && b.t === 'tc') || G.bld.find(b => b.team === u.team); ev('scoutHurt', u); u.o = h ? { k: 'move', x: h.x, z: h.z + h.s / 2 + 1.5 } : { k: 'idle' }; u.path = null; return; }
+  o.chk = (o.chk || 0) - dt; if (o.x !== undefined && o.chk <= 0) { o.chk = .5; if (isKnown(o.x, o.z)) { o.x = undefined; u.path = null; } }
+  if (o.x === undefined) {
+    if (o.wait > G.t) { u.anim = 'idle'; return; } const others = G.units.filter(q => q !== u && !q.dead && q.team === u.team && q.o.k === 'explore' && q.o.x !== undefined); let bs = 1e9, bx, bz, left = 0;
+    for (let z = 3; z < N - 3; z++) for (let x = 3; x < N - 3; x++) { if (known[x + z * N] || G.block[x + z * N] === 1) continue; left++; if ((x * 7 + z * 13 + (G.t | 0)) % 3) continue; if (o.bad.some(q => Math.abs(q[0] - x) < 4 && Math.abs(q[1] - z) < 4)) continue; let s = Math.hypot(x - u.x, z - u.z); for (const q of others) if (Math.hypot(q.o.x - x, q.o.z - z) < 16) s += 25; if (s < bs) { bs = s; bx = x; bz = z; } }
+    if (bx === undefined) { if (left > 40 && o.bad.length && !o.again) { o.again = 1; o.bad = []; o.wait = G.t + 1; return; } u.o = { k: 'idle' }; u.hx = u.x; u.hz = u.z; ev('explored', u); return; }
+    o.x = bx + .5; o.z = bz + .5; u.path = null; u.repath = 0;
+  }
+  if (follow(u, dt, { x0: o.x, z0: o.z, x1: o.x, z1: o.z })) { if (!isKnown(o.x, o.z)) { o.bad.push([o.x | 0, o.z | 0]); if (o.bad.length > 60) o.bad.shift(); } o.x = undefined; }
+}
 export function cmdStop(us) { for (const u of us) { setOrder(u, { k: 'idle' }); u.hx = u.x; u.hz = u.z; } }
 export function cmdTrain(b, t) {
   const T = G.teams[b.team], c = t === 'age' ? AGES[T.age + 1].cost : UNITS[t].cost; if (b.q.length >= 8) return 'full'; if (t === 'age' && ageBlock(b.team)) return 'age'; if (!afford(b.team, c)) return 'cost';
@@ -318,7 +341,7 @@ function follow(u, dt, goal) {
     if (u.repath > G.t) { u.anim = 'idle'; return false; }
     u.path = findPath(u.x, u.z, goal); u.pi = 0;
     // Instängd mellan buskar och träd: kliv igenom i stället för att stå kvar
-    if (!u.path.ok && u.path.length < 2 && u.o.k !== 'move' && u.o.k !== 'amove') { const p = findPath(u.x, u.z, goal, 5200, true); if (p.ok) { u.path = p; u.ghost = G.t + 6; } } u.repath = G.t + .5; if (!u.path.length) { u.path = null; u.repath = G.t + 1; return u.o.k === 'move' || u.o.k === 'amove'; }
+    if (!u.path.ok && u.path.length < 2 && u.o.k !== 'move' && u.o.k !== 'amove' && u.o.k !== 'explore') { const p = findPath(u.x, u.z, goal, 5200, true); if (p.ok) { u.path = p; u.ghost = G.t + 6; } } u.repath = G.t + .5; if (!u.path.length) { u.path = null; u.repath = G.t + 1; return u.o.k === 'move' || u.o.k === 'amove' || u.o.k === 'explore'; }
   }
   if (u.path.ok === false && u.pi === 0 && UNITS[u.t].mil && (u.o.k === 'amove' || u.o.k === 'attack')) { const l = u.path.at(-1) || [u.x, u.z]; let w = null, wd = 3; for (const b of G.bld) if (b.team !== u.team && BUILD[b.t].wall) { const d = Math.hypot(b.x - l[0], b.z - l[1]); if (d < wd) { wd = d; w = b; } } if (w && u.o.e !== w.id) { u.o = { k: 'attack', e: w.id, man: 1, then: u.o.k === 'amove' ? u.o : u.o.then || { k: 'amove', x: goal.x0, z: goal.z0 } }; u.path = null; u.repath = 0; return false; } }
   const p = u.path[u.pi]; if (!p) { u.path = null; return true; }
@@ -339,6 +362,7 @@ function stepUnit(u, dt) {
   if (o.k === 'hide') { const b = G.byId.get(o.b); if (!b) { u.o = { k: 'idle' }; return; } if (by(u, b, 1)) { u.in = b.id; b.gar = (b.gar || 0) + 1; u.x = b.x; u.z = b.z; u.path = null; u.anim = 'idle'; return; } follow(u, dt, rectOf(b)); return; }
   const look = R => { if (u.scan > 0) return null; u.scan = .45 + u.v * .2; return nearEnemy(u, R, d.siege ? 'b' : null); };
   if (o.k === 'idle') { u.anim = 'idle'; if (d.mil) { const e = look(d.siege ? 12 : 8.5); if (e && !(e.b && !d.siege && distTo(u, e) > 6)) { u.o = { k: 'attack', e: e.id, back: 1 }; u.path = null; } } return; }
+  if (o.k === 'explore') return explore(u, dt);
   if (o.k === 'move') { if (goPoint(u, o.x, o.z, dt)) { u.o = { k: 'idle' }; } return; }
   if (o.k === 'amove') { const e = look(d.siege ? 12 : 8); if (e) { u.o = { k: 'attack', e: e.id, then: o }; u.path = null; return; } if (goPoint(u, o.x, o.z, dt)) u.o = { k: 'idle' }; return; }
   if (o.k === 'attack') {

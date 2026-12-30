@@ -1,6 +1,6 @@
 // Allt som syns i 3D: marken, vattnet, skogen, enheterna, effekterna
 import * as THREE from 'three';
-import { N, HN, G, UNITS, BUILD, CROP, ANIMAL, heightAt, rng, val, makeNoise } from './sim.js';
+import { N, HN, G, setKnown, UNITS, BUILD, CROP, ANIMAL, heightAt, rng, val, makeNoise } from './sim.js';
 import { M, T, U, TEAM, mk, soft, rigMaterial, rigDepth, vcMaterial, initMaterials } from './core.js';
 import { human, quad, trebuchet, cannon, tree, bushLeaves, berries, rocks, stump, arrowGeo, rockGeo, wheatGeo, livestock, apples, carrotRoot, potatoRoot, cropCards } from './models.js';
 import { buildingMesh, buildingGeo, sails, scaffold, rubble } from './houses.js';
@@ -41,7 +41,7 @@ function cull() {
   for (const c of culls) { let n = 0; for (let i = 0; i < c.n; i++) { if ((c.xz[i * 2] - cx) ** 2 + (c.xz[i * 2 + 1] - cz) ** 2 > r2) continue; for (let j = 0; j < c.ms.length; j++) { const a = c.all[j], b = c.ms[j].instanceMatrix.array, s = i * 16, d = n * 16; for (let e = 0; e < 16; e++) b[d + e] = a[s + e]; if (c.col[j]) { const f = c.col[j], g = c.ms[j].instanceColor.array; g[n * 3] = f[i * 3]; g[n * 3 + 1] = f[i * 3 + 1]; g[n * 3 + 2] = f[i * 3 + 2]; } } n++; } for (const m of c.ms) { m.count = n; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; } }
 }
 export function buildWorld() {
-  if (root) { scene.remove(root); root.traverse(o => { if (o.isInstancedMesh) o.dispose(); }); } root = new THREE.Group(); scene.add(root); bv.clear(); rubs = []; culls = []; cullK = ''; fall.length = 0; inst = {}; nodeI = {}; wallI = {}; wallT = 0; sel.clear(); vis.fill(0); exp.fill(0); fowF.fill(0); fowT = 0; parts.length = 0;
+  if (root) { scene.remove(root); root.traverse(o => { if (o.isInstancedMesh) o.dispose(); }); } root = new THREE.Group(); scene.add(root); bv.clear(); rubs = []; culls = []; cullK = ''; fall.length = 0; inst = {}; nodeI = {}; wallI = {}; wallT = 0; sel.clear(); vis.fill(0); exp.fill(0); setKnown(exp); fowF.fill(0); fowT = 0; parts.length = 0;
   const r = rng(G.seed + 3), H = G.H;
   // Mark
   const S = HN, p = new Float32Array(S * S * 3), n = new Float32Array(S * S * 3), a = new Float32Array(S * S), ix = new Uint32Array((S - 1) * (S - 1) * 6), h = (i, j) => H[Math.min(S - 1, Math.max(0, i)) + Math.min(S - 1, Math.max(0, j)) * S];
