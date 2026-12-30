@@ -71,8 +71,14 @@ export function initMaterials() {
   M.stone = std(pair(512, 3, masonry([148, 142, 130], 40, 8, [92, 86, 76]), 5));
   M.marble = std(pair(512, 1.6, masonry([214, 204, 184], 18, 6, [168, 156, 134]), 6), { roughness: .75 });
   M.wood = std(pair(512, 2.4, planks, 7));
+  M.oak = std({ map: M.wood.map, normalMap: M.wood.normalMap }); M.rock = std(pair(512, 3.4, (x, y, q, S) => { x.fillStyle = '#85827a'; x.fillRect(0, 0, S, S); y.fillStyle = '#777'; y.fillRect(0, 0, S, S); blotch(x, S, q, 60, [60, 58, 52], .35, S * .09); blotch(x, S, q, 50, [170, 166, 154], .3, S * .08); blotch(x, S, q, 16, [92, 104, 52], .3, S * .08); blotch(y, S, q, 90, [220, 220, 220], .4, S * .06); blotch(y, S, q, 90, [20, 20, 20], .4, S * .05); for (let i = 0; i < 46; i++) { let X = q() * S, Y = q() * S; x.strokeStyle = 'rgba(40,38,34,.45)'; y.strokeStyle = 'rgba(0,0,0,.8)'; x.lineWidth = y.lineWidth = 1 + q() * 2.4; x.beginPath(); y.beginPath(); x.moveTo(X, Y); y.moveTo(X, Y); for (let k = 0; k < 6; k++) { X += (q() - .4) * 34; Y += (q() - .4) * 34; x.lineTo(X, Y); y.lineTo(X, Y); } x.stroke(); y.stroke(); } grain(x, S, q, 9000, .14); grain(y, S, q, 9000, .3); }, 31));
+  M.goldv = mk(new THREE.MeshStandardMaterial({ color: '#f0b83c', roughness: .3, metalness: .9 }));
   M.log = std(pair(256, 2.6, strands([[92, 68, 46], [110, 84, 58], [74, 54, 36]], 1, 90, 1500, 2.4, .06), 8));
   M.timber = std(pair(256, 2, strands([[92, 66, 46], [106, 76, 52], [76, 55, 38]], 1, 100, 1400, 2.2, .05), 9));
+  M.falu = std(pair(512, 2.4, (x, y, q, S) => { planks(x, y, q, S); x.globalCompositeOperation = 'color'; x.fillStyle = '#8c2418'; x.fillRect(0, 0, S, S); x.globalCompositeOperation = 'multiply'; x.fillStyle = '#e8a090'; x.fillRect(0, 0, S, S); x.globalCompositeOperation = 'source-over'; }, 21), { roughness: .95 });
+  M.white = std(pair(256, 1.4, strands([[226, 220, 206], [212, 205, 190], [236, 231, 219]], 1, 90, 1300, 2.2, .05), 22), { roughness: .8 });
+  M.yellow = std(pair(512, 1.4, plaster, 23), { color: '#e6b04e' });
+  M.copper = std(pair(256, 1.6, tiles([104, 156, 136], 26, 6, 6, false), 24), { roughness: .55, metalness: .25 });
   M.plaster = std(pair(512, 1.4, plaster, 10));
   M.thatch = std(pair(512, 3.4, strands([[172, 142, 86], [150, 120, 70], [192, 164, 104], [126, 100, 58]], 1, 60, 5200, 2.4, .16), 11), { roughness: 1 });
   M.tile = std(pair(512, 4, tiles([186, 92, 58], 46, 10, 7, true), 12), { roughness: .8 });
@@ -83,6 +89,7 @@ export function initMaterials() {
   M.straw = std(pair(256, 3, strands([[206, 172, 92], [186, 150, 76], [222, 190, 116]], 0, 40, 2600, 2, .7), 16), { roughness: 1 });
   M.earth = std(T.soil); M.iron = mk(new THREE.MeshStandardMaterial({ color: '#6d7078', roughness: .45, metalness: .85 })); M.bronze = mk(new THREE.MeshStandardMaterial({ color: '#b98545', roughness: .38, metalness: .9 }));
   M.meat = mk(new THREE.MeshStandardMaterial({ color: '#a83a34', roughness: .42 })); M.bone = mk(new THREE.MeshStandardMaterial({ color: '#efe4cc', roughness: .6 }));
+  M.ember = mk(new THREE.MeshStandardMaterial({ color: '#ff7a1c', emissive: '#ff4a08', emissiveIntensity: 2.2, roughness: 1 })); M.leafy = mk(new THREE.MeshStandardMaterial({ color: '#5f8a34', roughness: .8 }));
   M.dark = mk(new THREE.MeshStandardMaterial({ color: '#120d0a', roughness: 1 }));
   M.leaf = leafMat('oak'); M.birch = leafMat('birch'); M.pine = leafMat('pine'); M.bush = M.leaf; M.wheat = leafMat('wheat'); M.carrot = leafMat('carrot'); M.potato = leafMat('potato');
   M.bark = std(pair(256, 4, strands([[88, 72, 56], [106, 90, 72], [66, 52, 40]], 1, 70, 1300, 4, .25), 17)); M.birchBark = std(pair(256, 1.5, (x, y, r, S) => { x.fillStyle = '#d8d4c8'; x.fillRect(0, 0, S, S); y.fillStyle = '#aaa'; y.fillRect(0, 0, S, S); blotch(x, S, r, 20, [160, 150, 135], .3, 40); for (let i = 0; i < 70; i++) { x.fillStyle = rgb(40, 36, 32, .5 + r() * .5); const X = r() * S, Y = r() * S, w = 6 + r() * 40, h = 1 + r() * 5; x.fillRect(X, Y, w, h); y.fillStyle = '#333'; y.fillRect(X, Y, w, h); } }, 18));

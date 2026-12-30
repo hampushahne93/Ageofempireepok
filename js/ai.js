@@ -1,10 +1,10 @@
 // Datormotståndaren. Spelar med samma regler och kommandon som du.
-import { G, CROP, cmdBuy, BUILD, UNITS, AGES, N, afford, cmdBuild, cmdGather, cmdMove, cmdPlace, cmdTrain, cmdAttack, canPlace, ageBlock, nearNode, exposed, LAST_AGE } from './sim.js';
+import { G, CROP, cmdBuy, crewOf, TECH, techBlock, techCost, cmdTech, cmdTrade, priceOf, BUILD, UNITS, AGES, N, afford, cmdBuild, cmdGather, cmdMove, cmdPlace, cmdTrain, cmdAttack, canPlace, ageBlock, nearNode, exposed, LAST_AGE } from './sim.js';
 
 export const DIFF = [
-  { n: 'Lugn', d: 'Lär dig i din egen takt', vill: [11, 16, 22], tick: 2.2, first: 520, wave: 5, grow: 2, gap: 190, bonus: .75 },
-  { n: 'Jämn', d: 'Bygger och anfaller på allvar', vill: [15, 25, 34], tick: 1.2, first: 330, wave: 7, grow: 4, gap: 135, bonus: 1 },
-  { n: 'Tuff', d: 'Samlar fortare och kommer tidigt', vill: [18, 32, 42], tick: .7, first: 230, wave: 9, grow: 6, gap: 100, bonus: 1.3 },
+  { n: 'Lugn', d: 'Lär dig i din egen takt', vill: [11, 16, 22, 26], tick: 2.2, first: 520, wave: 5, grow: 2, gap: 190, bonus: .75 },
+  { n: 'Jämn', d: 'Bygger och anfaller på allvar', vill: [15, 25, 34, 42], tick: 1.2, first: 330, wave: 7, grow: 4, gap: 135, bonus: 1 },
+  { n: 'Tuff', d: 'Samlar fortare och kommer tidigt', vill: [18, 32, 42, 52], tick: .7, first: 230, wave: 9, grow: 6, gap: 100, bonus: 1.3 },
 ];
 const threatened = b => b.some(x => x.hit > 0);
 export class AI {
@@ -45,6 +45,7 @@ export class AI {
     const send = (u, r) => {
       let n = null; if (r === 'food') { n = nearNode(home, 'berry', 15, u) || nearNode(home, 'deer', 17, u) || this.b.find(b => BUILD[b.t].work && b.done && !b.worker); if (!n) { r = 'wood'; } }
       if (r === 'wood') { const l = this.b.filter(b => b.t === 'lager' && b.done).map(b => nearNode(b, 'tree', 9, u)).find(Boolean); n = l || nearNode(home, 'tree', 32, u); }
+      const mn = this.b.find(b => b.t === 'mine' && b.done); if ((r === 'gold' || r === 'stone') && mn && crewOf(mn).length < 5) { cmdGather([u], mn); have[r]++; return; }
       if (r === 'gold' || r === 'stone') n = nearNode(home, r, 34, u) || nearNode(u, 'tree', 40, u); if (n) { cmdGather([u], n); have[r]++; }
     };
     for (const u of this.v) if (u.o.k === 'idle') send(u, worst());
@@ -64,13 +65,19 @@ export class AI {
       else if (this.count('pen') && !this.count('butcher', 1)) this.place('butcher', this.b.find(b => b.t === 'pen'), 3, 7, 1);
       else if (T.age && !this.count('range', 1)) this.place('range', home, 6, 15, 2);
       else if (T.age && !this.count('stable', 1)) this.place('stable', home, 6, 15, 2);
-      else if (T.age && this.count('tower', 1) < T.age * 2) this.place('tower', home, 7, 12, 2);
+      else if (T.age && this.count('range') && !this.count('mine', 1)) this.place('mine', home, 6, 16, 2);
+      else if (T.age && !this.count('smith', 1)) this.place('smith', home, 6, 16, 2);
+      else if (T.age > 1 && !this.count('market', 1)) this.place('market', home, 6, 16, 2);
+      else if (T.age > 2 && this.count('bastion', 1) < 2) this.place('bastion', home, 6, 14, 4);
+      else if (T.age && this.count('tower', 1) < Math.min(4, T.age * 2)) this.place('tower', home, 7, 12, 2);
       else if (T.age > 1 && !this.count('siege', 1)) this.place('siege', home, 6, 16, 3);
       else if (T.age > 1 && !this.count('castle', 1)) this.place('castle', home, 7, 15, 5);
       else if (!tc && T.age) this.place('tc', home, 3, 12, 6);
       else if (T.res.wood > 500 && this.count('rax', 1) < 2 + T.age) this.place('rax', home, 7, 17, 2);
     }
     for (const b of this.b) if (b.t === 'pen' && b.done && b.animals.length < 4 && T.res.food > 180 && !wantAge) cmdBuy(b, b.animals.length < 2 ? 'pig' : 'sheep');
+    const sm = this.b.find(b => b.t === 'smith' && b.done && !b.q.length); if (sm && !wantAge) for (const k of ['tool', 'atk', 'arm', 'bow']) if (!techBlock(me, k)) { const c = techCost(me, k); if (Object.keys(c).every(q => T.res[q] > c[q] * 1.6)) { cmdTech(sm, k); break; } }
+    if (this.count('market')) { const need = AGES[T.age + 1]?.cost || {}; for (const q of ['stone', 'food', 'wood']) { if (T.res.gold > 500 + (need.gold || 0) && T.res[q] < 150 + (wantAge ? need[q] || 0 : 0)) { cmdTrade(me, q, true); break; } if (T.res[q] > 900 + (need[q] || 0) && T.res.gold < 600) { cmdTrade(me, q, false); break; } } }
     // Armé. Spara till nästa ålder om den är nära
     const saving = this.v.length < vMax * .7 && mil.length > 2 + T.age * 6 && !threatened(this.b) || wantAge && !(afford(me, AGES[T.age + 1].cost)) && mil.length > 4 + T.age * 6;
     if (!saving) for (const b of this.b) if (b.done && b.q.length < 2) { const tr = BUILD[b.t].train; if (!tr || b.t === 'tc') continue; if (b.t === 'siege' && mil.filter(u => u.t === 'treb').length >= 3) continue; const foes = G.units.filter(u => u.team !== me && u.t === 'cav').length; const t = tr.length > 1 ? (foes > 3 || G.R() < .4 || T.res.gold < 15 ? 'spear' : 'sword') : tr[0]; cmdTrain(b, t); }
@@ -83,5 +90,5 @@ export class AI {
       this.atk.push(...homeA); this.wave = Math.min(45, this.wave + this.D.grow); this.next = G.t + this.D.gap; this.march(this.atk); if (G.onEvent) G.onEvent('march', { team: me, n: this.atk.length });
     } else { const f = this.atk.filter(u => u.o.k === 'idle'); if (f.length) this.march(f); }
   }
-  march(us) { const c = us[0]; let t = null, bd = 1e9; for (const b of G.bld) if (b.team !== this.team && !BUILD[b.t].walk) { const d = Math.hypot(b.x - c.x, b.z - c.z) + (b.t === 'house' ? 5 : 0); if (d < bd) { bd = d; t = b; } } if (!t) return; const dx = c.x - t.x, dz = c.z - t.z, d = Math.hypot(dx, dz) || 1; if (d < 7) cmdAttack(us, t); else cmdMove(us, t.x + dx / d * 3, t.z + dz / d * 3, true); }
+  march(us) { const c = us[0]; let t = null, bd = 1e9; for (const b of G.bld) if (b.team !== this.team && !BUILD[b.t].walk && !BUILD[b.t].wall) { const d = Math.hypot(b.x - c.x, b.z - c.z) + (b.t === 'house' ? 5 : 0); if (d < bd) { bd = d; t = b; } } if (!t) return; const dx = c.x - t.x, dz = c.z - t.z, d = Math.hypot(dx, dz) || 1; if (d < 7) cmdAttack(us, t); else cmdMove(us, t.x + dx / d * 3, t.z + dz / d * 3, true); }
 }

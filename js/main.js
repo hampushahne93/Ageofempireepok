@@ -4,11 +4,12 @@ try { diff = +(localStorage.getItem('epoker-diff') ?? 1); } catch { }
 function onEvent(k, d) {
   V.event(k, d); if (demo) return; const near = e => e && Math.hypot(e.x - V.C.x, e.z - V.C.z) < V.C.d * .7 && V.seen(e.x, e.z);
   if (k === 'work' && near(d.u)) play(d.k === 'tree' || d.k === 'butcher' ? 'chop' : d.k === 'gold' || d.k === 'stone' ? 'mine' : d.k === 'build' ? 'build' : '');
-  else if (k === 'melee' && near(d.u)) play('melee'); else if (k === 'shoot' && near(d)) play('shoot'); else if (k === 'land' && d.k === 'rock' && near({ x: d.tx, z: d.tz })) play('boom'); else if (k === 'die' && near(d)) play('die'); else if (k === 'buildGone' && near(d)) play('crumble');
-  else if (k === 'trained' && d.team === 0) play('trained'); else if (k === 'done' && d.team === 0) { play('done'); UI.toast(S.BUILD[d.t].n + (['house', 'lager', 'tower', 'stable', 'butcher'].includes(d.t) ? ' är klart' : ['carrot', 'orchard'].includes(d.t) ? ' är planterade' : d.t === 'potato' ? ' är planterad' : ' är klar')); }
-  else if (k === 'drop' && d.u.team === 0) UI.floatAt(d.u.x, d.u.z, '+' + d.a + ' ' + S.RES_NAME[d.r].toLowerCase()); else if (k === 'born' && d.b.team === 0) UI.floatAt(d.b.x, d.b.z, '+1 ' + S.ANIMAL[d.k].n.toLowerCase(), '#c8f59a');
+  else if (k === 'melee' && near(d.u)) play('melee'); else if (k === 'shoot' && near(d)) play(d.k === 'ball' ? 'gun' : d.k === 'shot' ? 'cannon' : 'shoot'); else if (k === 'land' && (d.k === 'rock' || d.k === 'shot') && near({ x: d.tx, z: d.tz })) play('boom'); else if (k === 'die' && near(d)) play('die'); else if (k === 'buildGone' && near(d)) play('crumble');
+  else if (k === 'trained' && d.team === 0) play('trained'); else if (k === 'done' && d.team === 0 && S.BUILD[d.t].wall) play('build'); else if (k === 'done' && d.team === 0) { play('done'); UI.toast(S.BUILD[d.t].n + (S.BUILD[d.t].wall && 0 || ['house', 'lager', 'tower', 'stable', 'butcher'].includes(d.t) ? ' är klart' : ['carrot', 'orchard'].includes(d.t) ? ' är planterade' : d.t === 'potato' ? ' är planterad' : ' är klar')); }
+  else if (k === 'drop' && d.u.team === 0) UI.floatAt(d.u.x, d.u.z, '+' + d.a + ' ' + S.RES_NAME[d.r].toLowerCase()); else if (k === 'find' && d.b.team === 0) { UI.floatAt(d.b.x, d.b.z, 'Fynd! +' + d.a + ' ' + S.RES_NAME[d.r].toLowerCase()); play('coin'); } else if (k === 'mine' && near(d.b)) play('mine'); else if (k === 'born' && d.b.team === 0) UI.floatAt(d.b.x, d.b.z, '+1 ' + S.ANIMAL[d.k].n.toLowerCase(), '#c8f59a');
   else if (k === 'hurt' && d.e.team === 0) UI.alertAt(d.e.x, d.e.z);
-  else if (k === 'age') { if (d.team === 0) { play('age'); banner(S.AGES[d.age].n, d.age === 1 ? 'Bågskyttar, ryttare och vakttorn väntar' : 'Borgar, riddare och trebuchets väntar'); } else UI.toast('Fienden har nått ' + S.AGES[d.age].n.toLowerCase(), 1); }
+  else if (k === 'age') { if (d.team === 0) { play('age'); banner(S.AGES[d.age].n, ['', 'Murar, smedja, marknad och ryttare väntar', 'Borgar, riddare och trebuchets väntar', 'Musköter, kanoner och skansar väntar'][d.age]); } else UI.toast('Fienden har nått ' + S.AGES[d.age].n.toLowerCase(), 1); }
+  else if (k === 'tech') { if (d.team === 0) { play('done'); UI.toast(S.TECH[d.k].n[d.l - 1] + ', ' + S.TECH[d.k].d.toLowerCase()); } }
   else if (k === 'over') { wipe(); endT = 2.6; play(d.win ? 'lose' : 'win'); }
 }
 // ---------- Sparad match ----------

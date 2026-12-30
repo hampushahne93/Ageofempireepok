@@ -1,6 +1,6 @@
 # Epoker
 
-Från klubba till drönare. Ett strategispel i 3D där du bygger en by, odlar, föder upp djur och tar ditt folk från stenåldern till medeltiden. Fler epoker kommer.
+Från klubba till drönare. Ett strategispel i 3D där du bygger en by, odlar, föder upp djur och tar ditt folk från stenåldern till kruttiden. Fler epoker kommer.
 
 Spelet körs direkt i webbläsaren, på mobil och dator.
 

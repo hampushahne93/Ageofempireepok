@@ -6,21 +6,21 @@ export const AGES = [
   { n: 'Stenåldern', y: '8000 f.Kr.' },
   { n: 'Antiken', y: '500 f.Kr.', cost: { food: 700, wood: 300 }, time: 50, vill: 0 },
   { n: 'Medeltiden', y: '1200', cost: { food: 1400, wood: 800, gold: 600, stone: 400 }, time: 75, vill: 0 },
-  { n: 'Kruttiden', y: '1650', soon: 1 },
+  { n: 'Kruttiden', y: '1650', cost: { food: 2200, wood: 1400, gold: 1200, stone: 700 }, time: 90 },
   { n: 'Industrin', y: '1880', soon: 1 },
   { n: 'Modern tid', y: '1990', soon: 1 },
   { n: 'Framtiden', y: '2150', soon: 1 },
 ];
-export const LAST_AGE = 2;
+export const LAST_AGE = 3;
 
-// Värden i listor gäller per ålder: [sten, antik, medeltid]
+// Värden i listor gäller per ålder: [sten, antik, medeltid, krut]
 export const UNITS = {
-  vill: { n: ['Bybo', 'Bybo', 'Bybo'], d: 'Samlar resurser och bygger', cost: { food: 50 }, time: 11, hp: [28, 34, 40], atk: [3, 3, 4], arm: [0, 0, 1], range: .55, rate: 1.4, spd: 2.1, sight: 7, age: 0, r: .26 },
-  sword: { n: ['Klubbman', 'Svärdsman', 'Väpnare'], d: 'Stark i närstrid', cost: { food: 55, gold: 15 }, time: 13, hp: [48, 65, 90], atk: [6, 9, 13], arm: [0, 1, 3], range: .6, rate: 1.3, spd: 2.0, sight: 7, age: 0, mil: 1, r: .28 },
-  spear: { n: ['Spjutman', 'Hoplit', 'Pikenerare'], d: 'Extra stark mot ryttare', cost: { food: 35, wood: 25 }, time: 11, hp: [42, 58, 75], atk: [4, 6, 8], arm: [0, 1, 1], bonus: { cav: [12, 16, 24] }, range: .95, rate: 1.5, spd: 2.1, sight: 7, age: 0, mil: 1, r: .28 },
-  archer: { n: ['Bågskytt', 'Bågskytt', 'Långbågsskytt'], d: 'Skjuter på avstånd', cost: { wood: 30, gold: 40 }, time: 14, hp: [30, 34, 44], atk: [4, 5, 8], arm: [0, 0, 1], range: [6, 6, 7.5], rate: 1.7, spd: 2.05, sight: 9, age: 1, mil: 1, ranged: 1, r: .26 },
-  cav: { n: ['Ryttare', 'Ryttare', 'Riddare'], d: 'Snabb och tålig', cost: { food: 70, gold: 50 }, time: 18, hp: [90, 95, 150], atk: [8, 9, 14], arm: [0, 1, 3], range: .85, rate: 1.4, spd: 3.7, sight: 9, age: 1, mil: 1, cav: 1, r: .42 },
-  treb: { n: ['Trebuchet', 'Trebuchet', 'Trebuchet'], d: 'Krossar byggnader på långt håll', cost: { wood: 200, gold: 150 }, time: 30, hp: [130, 130, 130], atk: [110, 110, 110], arm: [0, 0, 1], range: 12, min: 3.5, rate: 6, spd: 1.05, sight: 11, age: 2, mil: 1, ranged: 1, siege: 1, r: .7 },
+  vill: { n: ['Bybo', 'Bybo', 'Bybo', 'Bybo'], d: 'Samlar resurser och bygger', cost: { food: 50 }, time: 11, hp: [28, 34, 40, 46], atk: [3, 3, 4, 5], arm: [0, 0, 1, 1], range: .55, rate: 1.4, spd: 2.1, sight: 7, age: 0, r: .26 },
+  sword: { n: ['Klubbman', 'Svärdsman', 'Väpnare', 'Karolin'], d: 'Stark i närstrid', cost: { food: 55, gold: 15 }, time: 13, hp: [48, 65, 90, 115], atk: [6, 9, 13, 18], arm: [0, 1, 3, 3], range: .6, rate: 1.3, spd: 2.0, sight: 7, age: 0, mil: 1, r: .28 },
+  spear: { n: ['Spjutman', 'Hoplit', 'Spjutknekt', 'Pikenerare'], d: 'Extra stark mot ryttare', cost: { food: 35, wood: 25 }, time: 11, hp: [42, 58, 75, 95], atk: [4, 6, 8, 11], arm: [0, 1, 1, 2], bonus: { cav: [12, 16, 24, 34] }, range: .95, rate: 1.5, spd: 2.1, sight: 7, age: 0, mil: 1, r: .28 },
+  archer: { n: ['Bågskytt', 'Bågskytt', 'Långbågsskytt', 'Musketör'], d: 'Skjuter på avstånd', cost: { wood: 30, gold: 40 }, time: 14, hp: [30, 34, 44, 60], atk: [4, 5, 8, 24], arm: [0, 0, 1, 1], range: [6, 6, 7.5, 8], rate: [1.7, 1.7, 1.7, 3.2], spd: 2.05, sight: 9, age: 1, mil: 1, ranged: 1, r: .26 },
+  cav: { n: ['Ryttare', 'Ryttare', 'Riddare', 'Dragon'], d: 'Snabb och tålig', cost: { food: 70, gold: 50 }, time: 18, hp: [90, 95, 150, 175], atk: [8, 9, 14, 20], arm: [0, 1, 3, 3], range: .85, rate: 1.4, spd: 3.7, sight: 9, age: 1, mil: 1, cav: 1, r: .42 },
+  treb: { n: ['Trebuchet', 'Trebuchet', 'Trebuchet', 'Kanon'], d: 'Krossar byggnader och murar på långt håll', cost: { wood: 200, gold: 150 }, time: 30, hp: [130, 130, 130, 170], atk: [110, 110, 110, 150], arm: [0, 0, 1, 2], range: 12, min: 3, rate: [6, 6, 6, 5], spd: 1.05, sight: 11, age: 2, mil: 1, ranged: 1, siege: 1, r: .7 },
 };
 export const BUILD = {
   tc: { n: 'Byhall', d: 'Hjärtat i riket. Här föds bybor och nya åldrar', s: 4, hp: 1800, cost: { wood: 275, stone: 100 }, time: 80, age: 1, pop: 10, drop: RES, train: ['vill'], sight: 11, shoot: 6, rng: 7, h: 3.6 },
@@ -37,22 +37,41 @@ export const BUILD = {
   range: { n: 'Skjutbana', d: 'Tränar bågskyttar', s: 3, hp: 900, cost: { wood: 160 }, time: 28, age: 1, train: ['archer'], sight: 7, h: 2.2 },
   stable: { n: 'Stall', d: 'Tränar ryttare', s: 3, hp: 900, cost: { wood: 160 }, time: 28, age: 1, train: ['cav'], sight: 7, h: 2.2 },
   tower: { n: 'Vakttorn', d: 'Skjuter på fiender i närheten', s: 2, hp: 850, cost: { wood: 50, stone: 110 }, time: 30, age: 1, sight: 10, shoot: 8, rng: 8, h: 4 },
+  wall: { n: 'Mur', d: 'Dra från start till slut. Tryck på muren för att göra en port', s: 1, hp: [500, 500, 900, 1300], cost: { stone: 5 }, time: 4, age: 1, sight: 2, h: 1.25, wall: 1 },
+  gate: { n: 'Port', d: 'Släpper igenom ditt folk men inte fienden', s: 1, hp: [450, 450, 800, 1100], cost: { wood: 20 }, time: 4, age: 1, sight: 3, h: 1.6, wall: 1, hide: 1 },
+  mine: { n: 'Gruva', d: 'Åtta bybor kan jobba här. Ger lite guld och sten för evigt. Du kan bara ha en', s: 3, hp: 1100, cost: { food: 150, wood: 250 }, time: 35, age: 1, sight: 5, h: 1.9, crew: 8, one: 1 },
+  smith: { n: 'Smedja', d: 'Bättre vapen, rustningar och verktyg', s: 3, hp: 900, cost: { wood: 150, stone: 30 }, time: 26, age: 1, sight: 5, h: 2.1 },
+  market: { n: 'Marknad', d: 'Byt varor mot guld och tvärtom', s: 3, hp: 800, cost: { wood: 170 }, time: 26, age: 1, sight: 6, h: 1.9 },
+  bastion: { n: 'Skans', d: 'Fästning med kanoner som träffar flera på en gång', s: 3, hp: 2600, cost: { stone: 300, gold: 150 }, time: 60, age: 3, sight: 12, shoot: 42, rng: 10, shots: 2, ball: 1, h: 2 },
   siege: { n: 'Belägringsverkstad', d: 'Bygger trebuchets', s: 3, hp: 1000, cost: { wood: 220 }, time: 35, age: 2, train: ['treb'], sight: 7, h: 2.2 },
   castle: { n: 'Borg', d: 'Enorm fästning som skjuter fyra pilar i taget', s: 4, hp: 3600, cost: { stone: 400 }, time: 90, age: 2, sight: 13, shoot: 11, rng: 9.5, shots: 4, h: 5 },
 };
-export const BUILD_ORDER = ['house', 'lager', 'mill', 'farm', 'carrot', 'potato', 'orchard', 'pen', 'butcher', 'rax', 'range', 'stable', 'tower', 'siege', 'castle', 'tc'];
+export const BUILD_ORDER = ['house', 'lager', 'mill', 'farm', 'carrot', 'potato', 'orchard', 'pen', 'butcher', 'rax', 'range', 'stable', 'mine', 'smith', 'market', 'wall', 'tower', 'siege', 'castle', 'bastion', 'tc'];
+// Uppgraderingar i smedjan. En ny nivå per epok
+export const TECH = {
+  atk: { n: ['Slipade svärd', 'Stålklingor', 'Härdat stål'], d: '+2 skada i närstrid', cost: { food: 150, gold: 100 } },
+  arm: { n: ['Läderrustning', 'Ringbrynja', 'Harnesk'], d: '+1 skydd för alla krigare', cost: { food: 150, gold: 120 } },
+  bow: { n: ['Vassa pilar', 'Starkare bågar', 'Räfflade pipor'], d: '+1 skada och längre räckvidd för skyttar', cost: { wood: 150, gold: 100 } },
+  tool: { n: ['Bronsverktyg', 'Järnverktyg', 'Stålverktyg'], d: 'Bybor samlar 15 % snabbare', cost: { wood: 180, food: 120 } },
+};
+export const techLvl = (team, k) => G.teams[team].tech[k] || 0;
+export const techCost = (team, k) => { const f = [1, 2, 3.5][techLvl(team, k)], c = {}; for (const q in TECH[k].cost) c[q] = Math.round(TECH[k].cost[q] * f / 10) * 10; return c; };
+export function techBlock(team, k) { const l = techLvl(team, k); if (l >= 3) return 'max'; if (G.bld.some(b => b.team === team && b.q.some(q => q.t === 'tech:' + k))) return 'busy'; return G.teams[team].age < l + 1 ? 'age' : null; }
 export const NODE = { tree: { r: 'wood', n: 100, max: 2 }, gold: { r: 'gold', n: 450, max: 4 }, stone: { r: 'stone', n: 385, max: 4 }, berry: { r: 'food', n: 140, max: 3 }, deer: { r: 'food', n: 150, max: 4 } };
 const RATE = { tree: .92, gold: .75, stone: .7, berry: .95, deer: 1.1 };
 // g sekunder att växa, y mat per skörd, m sekunder tills träden är stora
 export const CROP = { farm: { g: 34, y: 44, n: 'Vetet' }, carrot: { g: 16, y: 20, n: 'Morötterna' }, potato: { g: 55, y: 80, n: 'Potatisen' }, orchard: { g: 42, y: 75, m: 60, n: 'Äpplena' } };
 export const ANIMAL = { pig: { n: 'Gris', pl: 'grisar', cost: { food: 40 }, y: 110, t: 50 }, sheep: { n: 'Får', pl: 'får', cost: { food: 30 }, y: 80, t: 40 }, cow: { n: 'Ko', pl: 'kor', cost: { food: 70 }, y: 190, t: 80 } };
 export const PEN_MAX = 8;
-const skill = t => (1 + G.teams[t].age * .18) * G.teams[t].bonus;
+const skill = t => (1 + G.teams[t].age * .18) * G.teams[t].bonus * (1 + .15 * techLvl(t, 'tool'));
 export const POP_MAX = Infinity; // inget tak, bara husen styr
 
 export let G = null;
 const ev = (k, d) => G.onEvent && G.onEvent(k, d);
-export const val = (v, a) => Array.isArray(v) ? v[a] : v;
+export const val = (v, a) => Array.isArray(v) ? v[Math.min(a, v.length - 1)] : v;
+export const bhp = (t, team) => val(BUILD[t].hp, G.teams[team].age);
+// PT är laget som rör sig just nu: egna portar går att passera
+let PT = -1;
 
 export function rng(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 export function makeNoise(seed) {
@@ -71,7 +90,8 @@ export function heightAt(x, z) {
   return (H[k] * (1 - f) + H[k + 1] * f) * (1 - g) + (H[k + HN] * (1 - f) + H[k + HN + 1] * f) * g;
 }
 export const ti = (x, z) => (x | 0) + (z | 0) * N;
-export const free = (x, z) => x >= 1 && z >= 1 && x < N - 1 && z < N - 1 && !G.block[(x | 0) + (z | 0) * N];
+export const free = (x, z) => x >= 1 && z >= 1 && x < N - 1 && z < N - 1 && pass(G.block[(x | 0) + (z | 0) * N]);
+const pass = v => !v || v === 5 + PT;
 
 export function newGame({ seed = 1, diff = 1, onEvent = null } = {}) {
   for (let tries = 0; ; tries++) {
@@ -86,7 +106,7 @@ function gen(seed, bare) {
   const R = rng(seed * 7919 + 13), nz = makeNoise(seed + 5);
   G = {
     seed, gone: [], t: 0, id: 1, R, units: [], bld: [], nodes: [], proj: [], byId: new Map(), H: new Float32Array(HN * HN), block: new Uint8Array(N * N), nodeAt: new Array(N * N).fill(null),
-    teams: [0, 1].map(i => ({ i, age: 0, res: { food: 200, wood: 200, gold: 100, stone: 100 }, pop: 0, cap: 0, kills: 0, lost: 0, got: 0, bonus: 1 })), over: null, version: 0,
+    teams: [0, 1].map(i => ({ i, age: 0, res: { food: 200, wood: 200, gold: 100, stone: 100 }, pop: 0, cap: 0, kills: 0, lost: 0, got: 0, bonus: 1, tech: {}, price: { food: 100, wood: 100, stone: 130 } })), over: null, version: 0,
   };
   const flip = R() < .5; const c1 = { x: 19, z: 75 }, c2 = { x: 77, z: 21 }; G.bases = flip ? [c2, c1] : [c1, c2];
   const db = (x, z) => Math.min(...G.bases.map(b => Math.hypot(x - b.x, z - b.z)));
@@ -132,7 +152,7 @@ export function save() { const { seed, t, id, teams, gone, diff } = G; return { 
 export function load(d, onEvent) {
   gen(d.seed, true); const gone = new Set(d.gone); for (const n of G.nodes) if (gone.has(n.id)) killNode(n, true); G.nodes = G.nodes.filter(n => !n.dead); for (const [i, n, w] of d.nodes) { const q = G.byId.get(i); if (q) { q.n = n; q.down = w; } }
   Object.assign(G, { t: d.t, id: d.id, teams: d.teams, gone: d.gone, diff: d.diff, units: d.units, bld: d.bld, R: rng(d.seed + d.t | 0), onEvent });
-  for (const b of G.bld) { G.byId.set(b.id, b); if (!BUILD[b.t].walk) for (let j = b.z0; j < b.z0 + b.s; j++) for (let i = b.x0; i < b.x0 + b.s; i++) G.block[i + j * N] = 3; } for (const u of G.units) { G.byId.set(u.id, u); u.repath = 0; if (u.o.counted) { const n = G.byId.get(u.o.n); if (n && !n.b) n.users++; } } recount(); G.version++; return G;
+  for (const b of G.bld) { G.byId.set(b.id, b); if (!BUILD[b.t].walk) for (let j = b.z0; j < b.z0 + b.s; j++) for (let i = b.x0; i < b.x0 + b.s; i++) G.block[i + j * N] = b.t === 'gate' ? 5 + b.team : 3; } for (const T of G.teams) { T.tech ||= {}; T.price ||= { food: 100, wood: 100, stone: 130 }; } for (const u of G.units) { G.byId.set(u.id, u); u.repath = 0; if (u.o.counted) { const n = G.byId.get(u.o.n); if (n && !n.b) n.users++; } } recount(); G.version++; return G;
 }
 
 // ---------- Vägval (A*) ----------
@@ -149,12 +169,12 @@ export function findPath(sx, sz, goal, cap = 5200, ghost = false) {
     const c = hpop(); if (done[c] === stamp) continue; done[c] = stamp;
     const h = hf(c); if (h < bh) { bh = h; best = c; }
     if (h <= .72) { best = c; ok = true; break; }
-    const x = c % N, z = c / N | 0, cb = B[c];
+    const x = c % N, z = c / N | 0, cb = !pass(B[c]);
     for (let d = 0; d < 8; d++) {
       const nx = x + DX[d], nz = z + DZ[d]; if (nx < 1 || nz < 1 || nx > N - 2 || nz > N - 2) continue;
-      const n = nx + nz * N; if (B[n] && !cb && !(ghost && B[n] === 2) || B[n] === 1 || done[n] === stamp) continue;
-      if (d > 3 && !ghost && (B[x + nz * N] || B[nx + z * N])) continue;
-      const g = gS[c] + (d > 3 ? 1.414 : 1) + (B[n] ? 4 : 0); if (seen[n] === stamp && g >= gS[n]) continue;
+      const n = nx + nz * N; const bn = !pass(B[n]); if (bn && !cb && !(ghost && B[n] === 2) || B[n] === 1 || done[n] === stamp) continue;
+      if (d > 3 && !ghost && (!pass(B[x + nz * N]) || !pass(B[nx + z * N]))) continue;
+      const g = gS[c] + (d > 3 ? 1.414 : 1) + (bn ? 4 : 0); if (seen[n] === stamp && g >= gS[n]) continue;
       seen[n] = stamp; gS[n] = g; from[n] = c; hpush(g + hf(n) * 1.03, n);
     }
   }
@@ -181,17 +201,17 @@ export function canPlace(t, x, z, team) {
   return true;
 }
 export function addBuilding(t, team, x, z, ready) {
-  const d = BUILD[t], b = { id: G.id++, b: 1, t, team, x0: x, z0: z, s: d.s, x: x + d.s / 2, z: z + d.s / 2, hp: ready ? d.hp : 1, max: d.hp, done: !!ready, prog: ready ? 1 : 0, q: [], rally: null, cd: 0, hit: 0, worker: 0, rot: (G.id * 7) % 4 };
+  const d = BUILD[t], b = { id: G.id++, b: 1, t, team, x0: x, z0: z, s: d.s, x: x + d.s / 2, z: z + d.s / 2, hp: ready ? bhp(t, team) : 1, max: bhp(t, team), done: !!ready, prog: ready ? 1 : 0, q: [], rally: null, cd: 0, hit: 0, worker: 0, rot: (G.id * 7) % 4 };
   if (d.field) Object.assign(b, { grow: 0, ripe: 0, food: 0, mat: CROP[t].m ? 0 : 1 }); if (t === 'pen') { b.animals = []; b.br = 0; }
-  if (!d.walk) for (let j = z; j < z + d.s; j++) for (let i = x; i < x + d.s; i++) G.block[i + j * N] = 3;
+  if (!d.walk) for (let j = z; j < z + d.s; j++) for (let i = x; i < x + d.s; i++) G.block[i + j * N] = t === 'gate' ? 5 + team : 3;
   G.bld.push(b); G.byId.set(b.id, b); G.version++; ev('build', b); recount(); return b;
 }
 function removeBuilding(b) {
   b.dead = 1; if (!BUILD[b.t].walk) for (let j = b.z0; j < b.z0 + b.s; j++) for (let i = b.x0; i < b.x0 + b.s; i++) G.block[i + j * N] = 0;
   G.byId.delete(b.id); G.bld = G.bld.filter(x => x !== b); G.version++; recount(); ev('buildGone', b); checkWin();
 }
-function recount() { for (const t of G.teams) { t.pop = 0; t.cap = 0; } for (const u of G.units) if (!u.dead) G.teams[u.team].pop++; for (const b of G.bld) { if (b.done) G.teams[b.team].cap += BUILD[b.t].pop || 0; if (b.q.length && b.q[0].t !== 'age' && b.q[0].on) G.teams[b.team].pop++; } for (const t of G.teams) t.cap = Math.min(t.cap, POP_MAX); }
-function checkWin() { if (G.over) return; for (const t of [0, 1]) if (!G.bld.some(b => b.team === t && !BUILD[b.t].walk && b.t !== 'house' && b.t !== 'butcher' && b.done)) { G.over = { win: 1 - t }; ev('over', G.over); } }
+function recount() { for (const t of G.teams) { t.pop = 0; t.cap = 0; } for (const u of G.units) if (!u.dead) G.teams[u.team].pop++; for (const b of G.bld) { if (b.done) G.teams[b.team].cap += BUILD[b.t].pop || 0; if (b.q.length && UNITS[b.q[0].t] && b.q[0].on) G.teams[b.team].pop++; } for (const t of G.teams) t.cap = Math.min(t.cap, POP_MAX); }
+function checkWin() { if (G.over) return; for (const t of [0, 1]) if (!G.bld.some(b => b.team === t && !BUILD[b.t].walk && !BUILD[b.t].wall && b.t !== 'house' && b.t !== 'butcher' && b.done)) { G.over = { win: 1 - t }; ev('over', G.over); } }
 export function resign(t) { if (!G.over) { G.over = { win: 1 - t }; ev('over', G.over); } }
 
 // ---------- Kommandon ----------
@@ -207,6 +227,7 @@ function release(u) { const o = u.o;
   if (o.pen) { const p = G.byId.get(o.pen); if (p) for (const a of p.animals) if (a.claim === u.id) a.claim = 0; }
   if (u.lead) { const p = G.bld.find(b => b.t === 'pen' && b.team === u.team && b.animals.length < PEN_MAX); if (p) p.animals.push({ k: u.lead.k, g: 1, x: p.x, z: p.z, rot: 0, w: 0 }); u.lead = null; } if (o.k === 'gather' || o.k === 'drop') { const n = G.byId.get(o.n); if (n) { if (n.b) { if (n.worker === u.id) n.worker = 0; } else if (o.counted) n.users--; } } }
 export function cmdMove(us, x, z, attack) {
+  if (us[0]) PT = us[0].team;
   const n = us.length, w = Math.ceil(Math.sqrt(n)); let cx = 0, cz = 0; for (const u of us) { cx += u.x / n; cz += u.z / n; }
   const a = Math.atan2(x - cx, z - cz), c = Math.cos(a), s = Math.sin(a), gap = us.some(u => UNITS[u.t].cav || UNITS[u.t].siege) ? 1.15 : .8;
   // Närstrid längst fram, skyttar bakom
@@ -216,30 +237,45 @@ export function cmdMove(us, x, z, attack) {
 export function cmdAttack(us, e) { for (const u of us) setOrder(u, { k: 'attack', e: e.id, man: 1 }); }
 export function cmdGather(us, n) {
   for (const u of us) if (u.t === 'vill') {
-    let m = n; if (n.b) { if (!BUILD[n.t].work || n.worker && n.worker !== u.id) m = CROP[n.t] || !BUILD[n.t].work ? nearFarm(u, n) : G.bld.find(b => b.t === n.t && b.team === u.team && b.done && !b.worker); if (!m) { setOrder(u, { k: 'move', x: n.x, z: n.z + 2 }); continue; } }
+    let m = n; if (BUILD[n.t]?.crew) { if (u.o.n === n.id) continue; if (n.done && crewOf(n).length < BUILD[n.t].crew) startGather(u, n); else setOrder(u, { k: 'move', x: n.x, z: n.z + 2.4 }); continue; }
+    if (n.b) { if (!BUILD[n.t].work || n.worker && n.worker !== u.id) m = CROP[n.t] || !BUILD[n.t].work ? nearFarm(u, n) : G.bld.find(b => b.t === n.t && b.team === u.team && b.done && !b.worker); if (!m) { setOrder(u, { k: 'move', x: n.x, z: n.z + 2 }); continue; } }
     else if (n.users >= NODE[n.k].max || !exposed(n)) m = nearNode(n, n.k, 9, u) || n;
     startGather(u, m);
   }
 }
-function startGather(u, n) { setOrder(u, { k: 'gather', n: n.id, kind: n.b ? n.t : n.k, nx: n.x, nz: n.z }); if (n.b) n.worker = u.id; else { n.users++; u.o.counted = 1; } const r = n.b ? 'food' : NODE[n.k].r; if (u.cr !== r) { u.carry = 0; u.cr = r; } }
+function startGather(u, n) { setOrder(u, { k: 'gather', n: n.id, kind: n.b ? n.t : n.k, nx: n.x, nz: n.z }); if (n.b) { if (!BUILD[n.t].crew) n.worker = u.id; } else { n.users++; u.o.counted = 1; } const r = n.t === 'mine' ? 'gold' : n.b ? 'food' : NODE[n.k].r; if (u.cr !== r) { u.carry = 0; u.cr = r; } }
 export function cmdBuild(us, b) { for (const u of us) if (u.t === 'vill') setOrder(u, { k: 'build', b: b.id }); }
+export const hasOne = (team, t) => G.bld.some(b => b.team === team && b.t === t);
+// Gruvan: så här mycket per jobbare och sekund
+export const MINE = { gold: .17, stone: .1 };
+export const crewOf = b => G.units.filter(u => u.o.n === b.id && !u.dead);
+export function cmdLeave(b) { for (const u of crewOf(b)) setOrder(u, { k: 'idle' }); }
 export function cmdPlace(us, t, x, z, team) {
-  const d = BUILD[t]; if (G.teams[team].age < d.age && t !== 'tc') return 'age'; if (!afford(team, d.cost)) return 'cost'; if (!canPlace(t, x, z, team)) return 'place';
+  const d = BUILD[t]; if (G.teams[team].age < d.age && t !== 'tc') return 'age'; if (d.one && hasOne(team, t)) return 'one'; if (!afford(team, d.cost)) return 'cost'; if (!canPlace(t, x, z, team)) return 'place';
   pay(team, d.cost); const b = addBuilding(t, team, x, z, false); cmdBuild(us, b); return b;
 }
+// Rutorna mellan två punkter, utan diagonala glipor
+export function wallLine(x0, z0, x1, z1) { const o = [[x0, z0]], dx = Math.abs(x1 - x0), dz = Math.abs(z1 - z0), sx = Math.sign(x1 - x0), sz = Math.sign(z1 - z0); let x = x0, z = z0, a = 0, b = 0; while ((a < dx || b < dz) && o.length < 60) { if ((1 + 2 * a) * dz < (1 + 2 * b) * dx) { x += sx; a++; } else { z += sz; b++; } o.push([x, z]); } return o; }
+export function cmdWall(us, L, team) { let n = 0, first = null; for (const [x, z] of L) { if (!canPlace('wall', x, z, team)) continue; if (!afford(team, BUILD.wall.cost)) break; pay(team, BUILD.wall.cost); const b = addBuilding('wall', team, x, z, false); first ||= b; n++; } if (first) cmdBuild(us, first); return n; }
+export function cmdGate(b) { if (!afford(b.team, BUILD.gate.cost)) return 'cost'; pay(b.team, BUILD.gate.cost); const f = b.hp / b.max; b.t = 'gate'; b.max = bhp('gate', b.team); b.hp = b.max * f; G.block[b.x0 + b.z0 * N] = 5 + b.team; G.version++; return b; }
+// Marknaden: priset rör sig när man handlar och går sakta tillbaka
+export const BASE_PRICE = { food: 100, wood: 100, stone: 130 };
+export const priceOf = (team, r, buy) => Math.round(G.teams[team].price[r] * (buy ? 1.25 : .75));
+export function cmdTrade(team, r, buy) { const T = G.teams[team], p = priceOf(team, r, buy); if (buy ? T.res.gold < p : T.res[r] < 100) return 'cost'; T.res.gold += buy ? -p : p; T.res[r] += buy ? 100 : -100; T.price[r] = cl(T.price[r] + (buy ? 5 : -5), 25, 400); return 'ok'; }
+export function cmdTech(b, k) { const B = techBlock(b.team, k); if (B) return B; const c = techCost(b.team, k); if (!afford(b.team, c)) return 'cost'; pay(b.team, c); const time = 30 + 12 * techLvl(b.team, k); b.q.push({ t: 'tech:' + k, left: time, time, c }); return 'ok'; }
 export function cmdDrop(us) { for (const u of us) if (u.t === 'vill' && u.carry > 0) { setOrder(u, { k: 'drop' }); } }
 export function cmdBuy(b, k) { const c = ANIMAL[k].cost; if (b.animals.length >= PEN_MAX) return 'full'; if (!afford(b.team, c)) return 'cost'; pay(b.team, c); b.animals.push({ k, g: .35, x: b.x + G.R() - .5, z: b.z + G.R() - .5, rot: G.R() * 6, w: 0 }); return 'ok'; }
 // Skicka närmaste lediga bybo, annars någon som hugger ved
-export function cmdMan(b) { let best = null, bd = 1e9; for (const u of G.units) if (u.team === b.team && u.t === 'vill' && !u.dead && !u.in) { const d = Math.hypot(u.x - b.x, u.z - b.z) + (u.o.k === 'idle' ? 0 : u.o.kind === 'tree' || u.o.kind === 'berry' ? 40 : 200); if (d < bd) { bd = d; best = u; } } if (best && bd < 190) { cmdGather([best], b); return best; } return null; }
+export function cmdMan(b) { let best = null, bd = 1e9; for (const u of G.units) if (u.team === b.team && u.t === 'vill' && !u.dead && !u.in) { const d = Math.hypot(u.x - b.x, u.z - b.z) + (u.o.n === b.id ? 999 : u.o.k === 'idle' ? 0 : u.o.kind === 'tree' || u.o.kind === 'berry' ? 40 : 200); if (d < bd) { bd = d; best = u; } } if (best && bd < 190) { cmdGather([best], b); return best; } return null; }
 // Larmklockan: alla bybor in i skydd, och tillbaka till jobbet
 const ROOM = { tc: 20, tower: 6, castle: 25 };
 export function cmdBell(team) {
   const T = G.teams[team], vs = G.units.filter(u => u.team === team && u.t === 'vill' && !u.dead); T.bell = !T.bell;
   if (T.bell) { const left = new Map(G.bld.filter(b => b.team === team && b.done && ROOM[b.t]).map(b => [b, ROOM[b.t] - (b.gar || 0)])); for (const u of vs) { if (u.in) continue; let b = null, bd = 1e9; for (const [q, n] of left) if (n > 0) { const d = distTo(u, q); if (d < bd) { bd = d; b = q; } } if (!b) continue; left.set(b, left.get(b) - 1); const o = u.o; u.prev = { k: o.k, n: o.n, kind: o.kind, nx: o.nx, nz: o.nz, b: o.b }; const c = u.carry; setOrder(u, { k: 'hide', b: b.id }); u.carry = c; } }
-  else for (const u of vs) if (u.in || u.o.k === 'hide') { const p = u.prev || {}, n = G.byId.get(p.n), b = G.byId.get(p.b), c = u.carry, r = u.cr; setOrder(u, { k: 'idle' }); if ((p.k === 'gather' || p.k === 'drop') && n && !n.dead) cmdGather([u], n); else if (p.k === 'gather' && NODE[p.kind]) { const m = nearNode({ x: p.nx, z: p.nz }, p.kind, 13, u); if (m) startGather(u, m); } else if (p.k === 'build' && b && !b.done) cmdBuild([u], b); if (u.cr === r) u.carry = c; u.prev = null; }
+  else for (const u of vs) if (u.in && !BUILD[G.byId.get(u.in)?.t]?.crew || u.o.k === 'hide') { const p = u.prev || {}, n = G.byId.get(p.n), b = G.byId.get(p.b), c = u.carry, r = u.cr; setOrder(u, { k: 'idle' }); if ((p.k === 'gather' || p.k === 'drop') && n && !n.dead) cmdGather([u], n); else if (p.k === 'gather' && NODE[p.kind]) { const m = nearNode({ x: p.nx, z: p.nz }, p.kind, 13, u); if (m) startGather(u, m); } else if (p.k === 'build' && b && !b.done) cmdBuild([u], b); if (u.cr === r) u.carry = c; u.prev = null; }
   return T.bell;
 }
-function leave(u) { const b = G.byId.get(u.in); u.in = 0; if (b) { b.gar = Math.max(0, (b.gar || 1) - 1); [u.x, u.z] = door(b, u.prev?.nx ?? b.x, u.prev?.nz ?? b.z + 9); } }
+function leave(u) { const b = G.byId.get(u.in); u.in = 0; if (b) { if (BUILD[b.t].crew) b.crew = Math.max(0, (b.crew || 1) - 1); else b.gar = Math.max(0, (b.gar || 1) - 1); [u.x, u.z] = door(b, u.prev?.nx ?? b.x, u.prev?.nz ?? b.z + 9); } }
 function door(b, ax, az) { let bx = b.x, bz = b.z + b.s / 2 + .6, bd = 1e9; for (let j = b.z0 - 1; j <= b.z0 + b.s; j++) for (let i = b.x0 - 1; i <= b.x0 + b.s; i++) if (free(i + .5, j + .5)) { const e = Math.hypot(i + .5 - ax, j + .5 - az); if (e < bd) { bd = e; bx = i + .5; bz = j + .5; } } return [bx + G.R() * .3 - .15, bz + G.R() * .3 - .15]; }
 export function cmdStop(us) { for (const u of us) { setOrder(u, { k: 'idle' }); u.hx = u.x; u.hz = u.z; } }
 export function cmdTrain(b, t) {
@@ -248,7 +284,7 @@ export function cmdTrain(b, t) {
 }
 export function ageBlock(team) {
   const T = G.teams[team]; if (T.age >= LAST_AGE) return 'max'; if (G.bld.some(b => b.team === team && b.q.some(q => q.t === 'age'))) return 'busy';
-  const k = new Set(G.bld.filter(b => b.team === team && b.done && (T.age ? BUILD[b.t].age === T.age && b.t !== 'tc' : ['lager', 'mill', 'rax'].includes(b.t))).map(b => b.t)); return k.size >= 2 ? null : 'need';
+  const k = new Set(G.bld.filter(b => b.team === team && b.done && (T.age === 0 ? ['lager', 'mill', 'rax'] : T.age === 1 ? ['range', 'stable', 'tower', 'smith', 'market', 'orchard'] : ['siege', 'castle', 'smith', 'market']).includes(b.t)).map(b => b.t)); return k.size >= 2 ? null : 'need';
 }
 export function cmdCancel(b, i) { const q = b.q[i]; if (!q) return; pay(b.team, q.c, 1); b.q.splice(i, 1); recount(); }
 export function cmdDelete(e) { if (e.b) { if (!e.done) pay(e.team, BUILD[e.t].cost, .75); removeBuilding(e); } else die(e); }
@@ -260,7 +296,7 @@ function nearFarm(u, p) { let b = null, bd = 14; for (const f of G.bld) if (CROP
 function nearDrop(u, r) { let b = null, bd = 1e9; for (const d of G.bld) if (d.team === u.team && d.done && BUILD[d.t].drop && BUILD[d.t].drop.includes(r)) { const q = distTo(u, d); if (q < bd) { bd = q; b = d; } } return b; }
 export function nearEnemy(e, R, pref) {
   let b = null, bs = 1e9; for (const u of G.units) if (u.team !== e.team && !u.dead && !u.in) { const d = distTo(e, u); if (d > R) continue; const s = d + (u.t === 'vill' ? 2 : 0) + (pref === 'b' ? 6 : 0); if (s < bs) { bs = s; b = u; } }
-  if (e.u && (!b || pref === 'b')) for (const q of G.bld) if (q.team !== e.team) { const d = distTo(e, q); if (d > R) continue; const s = d + (pref === 'b' ? 0 : 3) + (BUILD[q.t].walk ? 5 : 0); if (s < bs) { bs = s; b = q; } }
+  if (e.u && (!b || pref === 'b')) for (const q of G.bld) if (q.team !== e.team && !BUILD[q.t].wall) { const d = distTo(e, q); if (d > R) continue; const s = d + (pref === 'b' ? 0 : 3) + (BUILD[q.t].walk ? 5 : 0); if (s < bs) { bs = s; b = q; } }
   return b;
 }
 
@@ -272,7 +308,7 @@ export function step(dt) {
   for (const u of G.units) if (!u.dead) stepUnit(u, dt);
   separate(dt);
   for (const b of G.bld) stepBuilding(b, dt);
-  for (const p of G.proj) { p.t += dt; const e = G.byId.get(p.e); if (e && !e.dead && !e.in) { p.tx = e.x; p.tz = e.z; p.ty = heightAt(e.x, e.z) + (e.b ? BUILD[e.t].h * .4 : .6); } if (p.t >= p.dur) { p.dead = 1; ev('land', p); if (e && !e.dead && !e.in) damage(e, p.dmg, G.byId.get(p.by), p.team); } }
+  for (const p of G.proj) { p.t += dt; const e = G.byId.get(p.e); if (e && !e.dead && !e.in) { p.tx = e.x; p.tz = e.z; p.ty = heightAt(e.x, e.z) + (e.b ? BUILD[e.t].h * .4 : .6); } if (p.t >= p.dur) { p.dead = 1; ev('land', p); if (e && !e.dead && !e.in) damage(e, p.dmg, G.byId.get(p.by), p.team); if (p.k === 'shot') for (const u of G.units) if (u.team !== p.team && !u.dead && !u.in && u !== e && Math.hypot(u.x - p.tx, u.z - p.tz) < 1.5) damage(u, p.dmg * .35, null, p.team); } }
   if (G.proj.some(p => p.dead)) G.proj = G.proj.filter(p => !p.dead);
   let gone = false; for (const u of G.units) if (u.dead) { u.dead += dt; if (u.dead > 9) gone = true; } if (gone) G.units = G.units.filter(u => u.dead <= 9 || !u.dead);
   if (G.nodes.some(n => n.dead)) G.nodes = G.nodes.filter(n => !n.dead);
@@ -284,6 +320,7 @@ function follow(u, dt, goal) {
     // Instängd mellan buskar och träd: kliv igenom i stället för att stå kvar
     if (!u.path.ok && u.path.length < 2 && u.o.k !== 'move' && u.o.k !== 'amove') { const p = findPath(u.x, u.z, goal, 5200, true); if (p.ok) { u.path = p; u.ghost = G.t + 6; } } u.repath = G.t + .5; if (!u.path.length) { u.path = null; u.repath = G.t + 1; return u.o.k === 'move' || u.o.k === 'amove'; }
   }
+  if (u.path.ok === false && u.pi === 0 && UNITS[u.t].mil && (u.o.k === 'amove' || u.o.k === 'attack')) { const l = u.path.at(-1) || [u.x, u.z]; let w = null, wd = 3; for (const b of G.bld) if (b.team !== u.team && BUILD[b.t].wall) { const d = Math.hypot(b.x - l[0], b.z - l[1]); if (d < wd) { wd = d; w = b; } } if (w && u.o.e !== w.id) { u.o = { k: 'attack', e: w.id, man: 1, then: u.o.k === 'amove' ? u.o : u.o.then || { k: 'amove', x: goal.x0, z: goal.z0 } }; u.path = null; u.repath = 0; return false; } }
   const p = u.path[u.pi]; if (!p) { u.path = null; return true; }
   const last = u.pi === u.path.length - 1, dx = p[0] - u.x, dz = p[1] - u.z, d = Math.hypot(dx, dz), sp = UNITS[u.t].spd * dt; turn(u, dx, dz, dt); u.anim = 'walk'; u.ph += dt * UNITS[u.t].spd;
   if (d <= sp + (last ? .02 : .12)) { u.pi++; if (last) { u.x = p[0]; u.z = p[1]; u.path = null; return true; } return false; }
@@ -296,8 +333,9 @@ const face = (u, e, dt) => turn(u, e.x - u.x, e.z - u.z, dt);
 function goPoint(u, x, z, dt) { if (Math.hypot(x - u.x, z - u.z) < .15) return true; const r = follow(u, dt, { x0: x, z0: z, x1: x, z1: z }); if (r && Math.hypot(x - u.x, z - u.z) < 1.2 && free(x, z) && los(u.x, u.z, x, z)) { u.path = [[x, z]]; u.pi = 0; return Math.hypot(x - u.x, z - u.z) < .15; } return r; }
 
 function stepUnit(u, dt) {
+  PT = u.team;
   const d = UNITS[u.t], age = G.teams[u.team].age, o = u.o; u.cd -= dt; u.hit = Math.max(0, u.hit - dt * 4); u.scan -= dt;
-  if (u.in) { u.anim = 'idle'; u.hp = Math.min(u.max, u.hp + dt * .6); if (!G.byId.get(u.in)) { u.in = 0; u.o = { k: 'idle' }; } return; }
+  if (u.in) { u.anim = 'idle'; if (BUILD[G.byId.get(u.in)?.t]?.crew && o.n !== u.in) leave(u); u.hp = Math.min(u.max, u.hp + dt * .6); if (!G.byId.get(u.in)) { u.in = 0; u.o = { k: 'idle' }; } return; }
   if (o.k === 'hide') { const b = G.byId.get(o.b); if (!b) { u.o = { k: 'idle' }; return; } if (by(u, b, 1)) { u.in = b.id; b.gar = (b.gar || 0) + 1; u.x = b.x; u.z = b.z; u.path = null; u.anim = 'idle'; return; } follow(u, dt, rectOf(b)); return; }
   const look = R => { if (u.scan > 0) return null; u.scan = .45 + u.v * .2; return nearEnemy(u, R, d.siege ? 'b' : null); };
   if (o.k === 'idle') { u.anim = 'idle'; if (d.mil) { const e = look(d.siege ? 12 : 8.5); if (e && !(e.b && !d.siege && distTo(u, e) > 6)) { u.o = { k: 'attack', e: e.id, back: 1 }; u.path = null; } } return; }
@@ -307,15 +345,15 @@ function stepUnit(u, dt) {
     let e = G.byId.get(o.e); if (!e || e.dead) { const n = d.mil && nearEnemy(u, 8, d.siege ? 'b' : null); if (n) { o.e = n.id; u.path = null; return; } u.path = null; u.o = o.then || (o.back ? { k: 'move', x: u.hx, z: u.hz } : { k: 'idle' }); return; }
     // Byt från byggnad till farligare mål
     if (!o.man && e.b && !d.siege) { const n = look(6); if (n && n.u) { o.e = n.id; e = n; u.path = null; } }
-    const r = val(d.range, age), ds = distTo(u, e);
+    const r = rngOf(u), ds = distTo(u, e);
     if (o.back && ds > 15) { u.o = { k: 'move', x: u.hx, z: u.hz }; u.path = null; return; }
     if (d.min && ds < d.min) { u.anim = 'idle'; if (!o.man) { const n = G.bld.find(b => b.team !== u.team && distTo(u, b) > d.min && distTo(u, b) < r); if (n) o.e = n.id; } return; }
-    if (ds <= r + .12) {
-      u.path = null; face(u, e, dt); const cyc = d.rate; u.anim = d.siege ? 'siege' : d.ranged ? 'bow' : u.t === 'spear' ? 'thrust' : 'hit'; u.ph = 1 - Math.max(0, u.cd) / cyc;
+    if (ds <= r + .12 || e.b && !d.ranged && by(u, e, 0)) {
+      u.path = null; face(u, e, dt); const cyc = val(d.rate, age), gun = age > 2; u.anim = d.siege ? 'siege' : d.ranged ? 'bow' : u.t === 'spear' ? 'thrust' : 'hit'; u.ph = 1 - Math.max(0, u.cd) / cyc;
       if (u.cd <= 0) {
-        u.cd = cyc; let dm = val(d.atk, age); if (d.bonus && e.u && UNITS[e.t].cav) dm += val(d.bonus.cav, age);
+        u.cd = cyc; let dm = atkOf(u); if (d.bonus && e.u && UNITS[e.t].cav) dm += val(d.bonus.cav, age);
         if (e.b) dm = d.siege ? dm : Math.max(1, dm * (d.ranged ? .22 : d.cav ? .7 : u.t === 'vill' ? .5 : 1)); else if (d.siege) dm *= .4;
-        if (d.ranged) shoot(u, e, dm, d.siege ? 'rock' : 'arrow', heightAt(u.x, u.z) + (d.siege ? 2.6 : .85)); else { damage(e, dm, u, u.team); ev('melee', { u, e }); }
+        if (d.ranged) shoot(u, e, dm, d.siege ? gun ? 'shot' : 'rock' : gun ? 'ball' : 'arrow', heightAt(u.x, u.z) + (d.siege ? gun ? .6 : 2.6 : .85)); else { damage(e, dm, u, u.team); ev('melee', { u, e }); }
       }
       return;
     }
@@ -327,6 +365,7 @@ function stepUnit(u, dt) {
   if (o.k === 'gather') {
     let n = G.byId.get(o.n);
     if (!n || n.dead) { release(u); const nn = CROP[o.kind] ? nearFarm(u, { x: o.nx, z: o.nz }) : NODE[o.kind] ? nearNode({ x: o.nx, z: o.nz }, o.kind, 13, u) || (NODE[o.kind].r === 'food' && (nearNode({ x: o.nx, z: o.nz }, o.kind === 'deer' ? 'berry' : 'deer', 10, u) || nearFarm(u, u))) : null; if (nn) { const c = u.carry; o.counted = 0; startGather(u, nn); u.carry = c; } else if (u.carry > 0) { u.o = { k: 'drop' }; u.path = null; } else u.o = { k: 'idle' }; return; }
+    if (n.t === 'mine') { if (by(u, n, 1)) { u.path = null; u.in = n.id; u.x = n.x; u.z = n.z; n.crew = (n.crew || 0) + 1; } else follow(u, dt, rectOf(n)); return; }
     if (n.b && n.worker !== u.id) { if (n.worker && G.byId.get(n.worker)) { const f = CROP[n.t] && nearFarm(u, n); if (f) startGather(u, f); else u.o = { k: 'idle' }; return; } n.worker = u.id; }
     if (n.t === 'butcher') return butcher(u, n, dt);
     if (u.carry >= 10) { o.k = 'drop'; u.path = null; return; }
@@ -390,25 +429,31 @@ export const buildLeft = b => { const k = G.units.filter(u => u.o.k === 'build' 
 function afterBuild(u, b) {
   u.path = null; u.o = { k: 'idle' };
   let f = null, fd = 12; for (const q of G.bld) if (q.team === u.team && !q.done) { const d = distTo(u, q); if (d < fd) { fd = d; f = q; } } if (f) { u.o = { k: 'build', b: f.id }; return; }
-  if (!b) return; if (BUILD[b.t].work) { const m = !b.worker || b.worker === u.id ? b : CROP[b.t] ? nearFarm(u, b) : null; if (m) startGather(u, m); return; }
+  if (!b) return; if (b.t === 'mine' && crewOf(b).length < BUILD.mine.crew) { startGather(u, b); return; } if (BUILD[b.t].work) { const m = !b.worker || b.worker === u.id ? b : CROP[b.t] ? nearFarm(u, b) : null; if (m) startGather(u, m); return; }
   if (b.t === 'mill') { const n = nearNode(b, 'berry', 9, u) || nearNode(b, 'deer', 9, u); if (n) startGather(u, n); }
   if (b.t === 'lager') { let best = null, bd = 9; for (const k of ['gold', 'stone', 'tree']) { const n = nearNode(b, k, 8); if (n) { const d = Math.hypot(n.x - b.x, n.z - b.z); if (d < bd) { bd = d; best = n; } } } if (best) startGather(u, best); }
 }
-function shoot(from, e, dmg, k, y) { const d = Math.hypot(e.x - from.x, e.z - from.z), p = { k, x: from.x, z: from.z, y, tx: e.x, tz: e.z, ty: heightAt(e.x, e.z) + .5, t: 0, dur: Math.max(.15, d / (k === 'rock' ? 7.5 : 13)), dmg, e: e.id, by: from.id, team: from.team }; G.proj.push(p); ev('shoot', p); }
+function shoot(from, e, dmg, k, y) { const d = Math.hypot(e.x - from.x, e.z - from.z), p = { k, x: from.x, z: from.z, y, tx: e.x, tz: e.z, ty: heightAt(e.x, e.z) + .5, t: 0, dur: Math.max(.15, d / ({ rock: 7.5, shot: 17, ball: 38 }[k] || 13)), dmg, e: e.id, by: from.id, team: from.team }; G.proj.push(p); ev('shoot', p); }
+const armOf = u => val(UNITS[u.t].arm, G.teams[u.team].age) + (UNITS[u.t].mil ? techLvl(u.team, 'arm') : 0);
+export const atkOf = u => { const d = UNITS[u.t]; return val(d.atk, G.teams[u.team].age) + (d.siege || u.t === 'vill' ? 0 : d.ranged ? techLvl(u.team, 'bow') * (G.teams[u.team].age > 2 ? 3 : 1) : techLvl(u.team, 'atk') * 2); };
+export const rngOf = u => val(UNITS[u.t].range, G.teams[u.team].age) + (u.t === 'archer' ? techLvl(u.team, 'bow') * .4 : 0);
 export function damage(e, dm, by, team) {
-  if (e.dead) return; if (e.u) dm = Math.max(1, dm - val(UNITS[e.t].arm, G.teams[e.team].age)); e.hp -= dm; e.hit = 1; ev('hurt', { e, by });
+  if (e.dead) return; if (e.u) dm = Math.max(1, dm - armOf(e)); e.hp -= dm; e.hit = 1; ev('hurt', { e, by });
   if (e.hp <= 0) { G.teams[team].kills += e.u ? 1 : 0; if (e.b) { removeBuilding(e); ev('razed', e); } else die(e); return; }
   if (e.u && by && !by.dead) { if (UNITS[e.t].mil && (e.o.k === 'idle' || e.o.k === 'attack' && !e.o.man && G.byId.get(e.o.e)?.b && by.u)) { if (!UNITS[e.t].siege) { e.o = { k: 'attack', e: by.id, back: 1, then: e.o.then }; e.path = null; } } }
 }
 function die(u) { release(u); u.dead = .001; u.hp = 0; u.anim = 'die'; G.byId.delete(u.id); G.teams[u.team].lost++; recount(); ev('die', u); }
 function stepBuilding(b, dt) {
-  const d = BUILD[b.t]; b.hit = Math.max(0, b.hit - dt * 3); if (!b.done) return; const T = G.teams[b.team];
+  const d = BUILD[b.t]; b.hit = Math.max(0, b.hit - dt * 3); if (!b.done) return; const T = G.teams[b.team]; if (d.wall) return;
+  if (b.t === 'mine' && b.crew) { const k = b.crew * skill(b.team) * dt; for (const q in MINE) { T.res[q] += MINE[q] * k; T.got += MINE[q] * k; } b.dig = (b.dig || 0) + dt * b.crew; b.puff = (b.puff || 0) + dt; if (b.puff > 4) { b.puff = 0; ev('mine', { b }); } if (b.dig > 480) { b.dig = 0; const g = G.R() < .65 ? 'gold' : 'stone', a = 25 + (G.R() * 4 | 0) * 5; T.res[g] += a; T.got += a; ev('find', { b, r: g, a }); } }
+  if (b.t === 'market') for (const k in T.price) T.price[k] += (BASE_PRICE[k] - T.price[k]) * dt * .006;
   if (d.work) { b.tend = Math.max(0, (b.tend || 0) - dt); if (b.worker) { const w = G.byId.get(b.worker); if (!w || w.dead || w.o.n !== b.id) b.worker = 0; } if (b.t === 'orchard') { if (b.mat < 1) b.mat = Math.min(1, b.mat + dt * (b.tend > 0 ? 1.4 : .7) / CROP.orchard.m); else grow(b, dt * .45 / CROP.orchard.g); } if (b.t === 'pen') penStep(b, dt); return; }
-  const gar = Math.floor((b.gar || 0) / 2); if (d.shoot && !(b.t === 'tc' && T.age === 0 && !gar)) { b.cd -= dt; if (b.cd <= 0) { b.cd = .5; const e = nearEnemy(b, d.rng); if (e) { b.cd = 2; for (let i = 0; i < (d.shots || 1) + gar; i++) shoot({ x: b.x + (i % 2 ? 1 : -1) * (d.shots ? 1.3 : i * .1), z: b.z + (i > 1 ? 1 : -1) * (d.shots ? 1.3 : i * .1), id: b.id, team: b.team }, e, d.shoot + T.age * 2, 'arrow', heightAt(b.x, b.z) + d.h * .85); } } }
+  const gar = Math.floor((b.gar || 0) / 2); if (d.shoot && !(b.t === 'tc' && T.age === 0 && !gar)) { b.cd -= dt; if (b.cd <= 0) { b.cd = .5; const e = nearEnemy(b, d.rng); if (e) { b.cd = d.ball ? 3.4 : 2; for (let i = 0; i < (d.shots || 1) + gar; i++) shoot({ x: b.x + (i % 2 ? 1 : -1) * (d.shots ? 1.3 : i * .1), z: b.z + (i > 1 ? 1 : -1) * (d.shots ? 1.3 : i * .1), id: b.id, team: b.team }, e, d.shoot + T.age * 2 + (d.ball ? 0 : techLvl(b.team, 'bow')), d.ball ? 'shot' : T.age > 2 ? 'ball' : 'arrow', heightAt(b.x, b.z) + d.h * .85); } } }
   const q = b.q[0]; if (!q) return;
-  if (!q.on) { if (q.t !== 'age' && T.pop >= T.cap) { b.wait = 1; return; } b.wait = 0; q.on = 1; recount(); }
+  if (!q.on) { if (UNITS[q.t] && T.pop >= T.cap) { b.wait = 1; return; } b.wait = 0; q.on = 1; recount(); }
   q.left -= dt; if (q.left > 0) return; b.q.shift();
-  if (q.t === 'age') { T.age++; for (const u of G.units) if (u.team === b.team && !u.dead) { const m = val(UNITS[u.t].hp, T.age); u.hp = u.hp / u.max * m; u.max = m; } G.version++; ev('age', { team: b.team, age: T.age }); return; }
+  if (q.t === 'age') { T.age++; for (const u of G.units) if (u.team === b.team && !u.dead) { const m = val(UNITS[u.t].hp, T.age); u.hp = u.hp / u.max * m; u.max = m; } for (const x of G.bld) if (x.team === b.team) { const m = bhp(x.t, b.team); x.hp = x.hp / x.max * m; x.max = m; } G.version++; ev('age', { team: b.team, age: T.age }); return; }
+  if (q.t.startsWith('tech:')) { const k = q.t.slice(5); T.tech[k] = (T.tech[k] || 0) + 1; ev('tech', { team: b.team, k, l: T.tech[k] }); return; }
   // Släpp ut på närmaste lediga ruta mot samlingspunkten
   const r = b.rally, [bx, bz] = door(b, r ? r.x : b.x, r ? r.z : b.z + 9), u = addUnit(q.t, b.team, bx, bz); recount(); ev('trained', u);
   if (r) { const n = r.n && G.byId.get(r.n); if (n && !n.dead && (!n.b || !n.worker) && u.t === 'vill') cmdGather([u], n); else if (r.kind && u.t === 'vill') { const m = nearNode(r, r.kind, 12, u); if (m) startGather(u, m); else cmdMove([u], r.x, r.z); } else cmdMove([u], r.x + G.R() * 1.6 - .8, r.z + G.R() * 1.6 - .8); }
@@ -424,4 +469,4 @@ function separate(dt) {
     }
   }
 }
-const push = (u, x, z) => { if (free(u.x + x, u.z)) u.x += x; if (free(u.x, u.z + z)) u.z += z; };
+const push = (u, x, z) => { PT = u.team; if (free(u.x + x, u.z)) u.x += x; if (free(u.x, u.z + z)) u.z += z; };
