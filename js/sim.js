@@ -141,7 +141,7 @@ const hk = new Float32Array(N * N * 4), hv = new Int32Array(N * N * 4); let hn =
 function hpush(k, v) { let i = hn++; while (i) { const p = i - 1 >> 1; if (hk[p] <= k) break; hk[i] = hk[p]; hv[i] = hv[p]; i = p; } hk[i] = k; hv[i] = v; }
 function hpop() { const r = hv[0], k = hk[--hn], v = hv[hn]; let i = 0; for (; ;) { let c = 2 * i + 1; if (c >= hn) break; if (c + 1 < hn && hk[c + 1] < hk[c]) c++; if (hk[c] >= k) break; hk[i] = hk[c]; hv[i] = hv[c]; i = c; } hk[i] = k; hv[i] = v; return r; }
 const DX = [1, -1, 0, 0, 1, 1, -1, -1], DZ = [0, 0, 1, -1, 1, -1, 1, -1];
-export function findPath(sx, sz, goal, cap = 5200) {
+export function findPath(sx, sz, goal, cap = 5200, ghost = false) {
   stamp++; hn = 0; const B = G.block, s = ti(cl(sx, 1, N - 2), cl(sz, 1, N - 2));
   const hf = i => { const x = i % N + .5, z = (i / N | 0) + .5, dx = Math.max(goal.x0 - x, 0, x - goal.x1), dz = Math.max(goal.z0 - z, 0, z - goal.z1); return Math.max(dx, dz) + .414 * Math.min(dx, dz); };
   gS[s] = 0; from[s] = -1; seen[s] = stamp; let best = s, bh = hf(s); hpush(bh, s); let it = 0, ok = false;
@@ -152,8 +152,8 @@ export function findPath(sx, sz, goal, cap = 5200) {
     const x = c % N, z = c / N | 0, cb = B[c];
     for (let d = 0; d < 8; d++) {
       const nx = x + DX[d], nz = z + DZ[d]; if (nx < 1 || nz < 1 || nx > N - 2 || nz > N - 2) continue;
-      const n = nx + nz * N; if (B[n] && !cb || B[n] === 1 || done[n] === stamp) continue;
-      if (d > 3 && (B[x + nz * N] || B[nx + z * N])) continue;
+      const n = nx + nz * N; if (B[n] && !cb && !(ghost && B[n] === 2) || B[n] === 1 || done[n] === stamp) continue;
+      if (d > 3 && !ghost && (B[x + nz * N] || B[nx + z * N])) continue;
       const g = gS[c] + (d > 3 ? 1.414 : 1) + (B[n] ? 4 : 0); if (seen[n] === stamp && g >= gS[n]) continue;
       seen[n] = stamp; gS[n] = g; from[n] = c; hpush(g + hf(n) * 1.03, n);
     }
@@ -200,6 +200,8 @@ export const lacking = (team, c) => Object.keys(c).filter(k => G.teams[team].res
 const pay = (team, c, m = -1) => { const r = G.teams[team].res; for (const k in c) r[k] += c[k] * m; };
 export const rectOf = e => e.b ? { x0: e.x0, z0: e.z0, x1: e.x0 + e.s, z1: e.z0 + e.s } : { x0: e.x - .5, z0: e.z - .5, x1: e.x + .5, z1: e.z + .5 };
 export const distTo = (u, e) => { if (!e.b) return Math.hypot(u.x - e.x, u.z - e.z) - (e.u ? UNITS[e.t].r : .45); return Math.hypot(Math.max(e.x0 - u.x, 0, u.x - e.x0 - e.s), Math.max(e.z0 - u.z, 0, u.z - e.z0 - e.s)); };
+// Framme = tillräckligt nära, eller på rutan intill. Då spelar det ingen roll om man knuffas lite
+const by = (u, e, d) => { if (distTo(u, e) < d) return true; const r = rectOf(e), x = u.x | 0, z = u.z | 0; return x >= r.x0 - 1.01 && x <= r.x1 + .01 && z >= r.z0 - 1.01 && z <= r.z1 + .01; };
 function setOrder(u, o) { if (u.in) leave(u); release(u); u.o = o; u.path = null; u.cd = Math.min(u.cd, .4); u.stuck = 0; u.repath = 0; }
 function release(u) { const o = u.o;
   if (o.pen) { const p = G.byId.get(o.pen); if (p) for (const a of p.animals) if (a.claim === u.id) a.claim = 0; }
@@ -278,12 +280,14 @@ export function step(dt) {
 function follow(u, dt, goal) {
   if (!u.path) {
     if (u.repath > G.t) { u.anim = 'idle'; return false; }
-    u.path = findPath(u.x, u.z, goal); u.pi = 0; u.repath = G.t + .5; if (!u.path.length) { u.path = null; u.repath = G.t + 1; return u.o.k === 'move' || u.o.k === 'amove'; }
+    u.path = findPath(u.x, u.z, goal); u.pi = 0;
+    // Instängd mellan buskar och träd: kliv igenom i stället för att stå kvar
+    if (!u.path.ok && u.path.length < 2 && u.o.k !== 'move' && u.o.k !== 'amove') { const p = findPath(u.x, u.z, goal, 5200, true); if (p.ok) { u.path = p; u.ghost = G.t + 6; } } u.repath = G.t + .5; if (!u.path.length) { u.path = null; u.repath = G.t + 1; return u.o.k === 'move' || u.o.k === 'amove'; }
   }
   const p = u.path[u.pi]; if (!p) { u.path = null; return true; }
   const last = u.pi === u.path.length - 1, dx = p[0] - u.x, dz = p[1] - u.z, d = Math.hypot(dx, dz), sp = UNITS[u.t].spd * dt; turn(u, dx, dz, dt); u.anim = 'walk'; u.ph += dt * UNITS[u.t].spd;
   if (d <= sp + (last ? .02 : .12)) { u.pi++; if (last) { u.x = p[0]; u.z = p[1]; u.path = null; return true; } return false; }
-  const nx = u.x + dx / d * sp, nz = u.z + dz / d * sp; if (free(nx, nz) || !free(u.x, u.z)) { u.x = nx; u.z = nz; } else { u.path = null; }
+  const nx = u.x + dx / d * sp, nz = u.z + dz / d * sp; if (free(nx, nz) || !free(u.x, u.z) || u.ghost > G.t && G.block[ti(nx, nz)] === 2) { u.x = nx; u.z = nz; } else if (free(nx, u.z) && Math.abs(dx) > .05) u.x = nx; else if (free(u.x, nz) && Math.abs(dz) > .05) u.z = nz; else { u.path = null; u.x += ((u.x | 0) + .5 - u.x) * .3; u.z += ((u.z | 0) + .5 - u.z) * .3; }
   if (last && (u.stuck += dt) > 2.5 && d < 1.6) { u.path = null; u.stuck = 0; return true; } if (!last) u.stuck = 0;
   return false;
 }
@@ -294,7 +298,7 @@ function goPoint(u, x, z, dt) { if (Math.hypot(x - u.x, z - u.z) < .15) return t
 function stepUnit(u, dt) {
   const d = UNITS[u.t], age = G.teams[u.team].age, o = u.o; u.cd -= dt; u.hit = Math.max(0, u.hit - dt * 4); u.scan -= dt;
   if (u.in) { u.anim = 'idle'; u.hp = Math.min(u.max, u.hp + dt * .6); if (!G.byId.get(u.in)) { u.in = 0; u.o = { k: 'idle' }; } return; }
-  if (o.k === 'hide') { const b = G.byId.get(o.b); if (!b) { u.o = { k: 'idle' }; return; } if (distTo(u, b) < 1) { u.in = b.id; b.gar = (b.gar || 0) + 1; u.x = b.x; u.z = b.z; u.path = null; u.anim = 'idle'; return; } follow(u, dt, rectOf(b)); return; }
+  if (o.k === 'hide') { const b = G.byId.get(o.b); if (!b) { u.o = { k: 'idle' }; return; } if (by(u, b, 1)) { u.in = b.id; b.gar = (b.gar || 0) + 1; u.x = b.x; u.z = b.z; u.path = null; u.anim = 'idle'; return; } follow(u, dt, rectOf(b)); return; }
   const look = R => { if (u.scan > 0) return null; u.scan = .45 + u.v * .2; return nearEnemy(u, R, d.siege ? 'b' : null); };
   if (o.k === 'idle') { u.anim = 'idle'; if (d.mil) { const e = look(d.siege ? 12 : 8.5); if (e && !(e.b && !d.siege && distTo(u, e) > 6)) { u.o = { k: 'attack', e: e.id, back: 1 }; u.path = null; } } return; }
   if (o.k === 'move') { if (goPoint(u, o.x, o.z, dt)) { u.o = { k: 'idle' }; } return; }
@@ -326,7 +330,7 @@ function stepUnit(u, dt) {
     if (n.b && n.worker !== u.id) { if (n.worker && G.byId.get(n.worker)) { const f = CROP[n.t] && nearFarm(u, n); if (f) startGather(u, f); else u.o = { k: 'idle' }; return; } n.worker = u.id; }
     if (n.t === 'butcher') return butcher(u, n, dt);
     if (u.carry >= 10) { o.k = 'drop'; u.path = null; return; }
-    const near = n.b ? distTo(u, n) < .01 && Math.hypot(u.x - n.x, u.z - n.z) < 1.6 : distTo(u, n) < 1.3;
+    const near = n.b ? distTo(u, n) < .01 && Math.hypot(u.x - n.x, u.z - n.z) < 1.6 : by(u, n, 1.3);
     if (near) {
       u.path = null; const m = skill(u.team);
       if (n.b) {
@@ -341,23 +345,23 @@ function stepUnit(u, dt) {
       return;
     }
     if (n.b) { goPoint(u, n.x, n.z, dt); return; }
-    if (follow(u, dt, rectOf(n)) && distTo(u, n) >= 1.3) { u.stuck++; if (u.stuck > 3) { const m = nearNode(u, o.kind, 16, u); if (m && m !== n) startGather(u, m); else { release(u); u.o = { k: 'idle' }; } u.stuck = 0; } }
+    if (follow(u, dt, rectOf(n)) && !by(u, n, 1.3)) { u.stuck++; if (u.stuck > 3) { const m = nearNode(u, o.kind, 16, u); if (m && m !== n) startGather(u, m); else { release(u); u.o = { k: 'idle' }; } u.stuck = 0; } }
     return;
   }
   if (o.k === 'drop') {
     const b = nearDrop(u, u.cr); if (!b) { u.anim = 'idle'; return; }
-    if (distTo(u, b) < 1) { const T = G.teams[u.team], a = Math.floor(u.carry + .01); T.res[u.cr] += a; T.got += a; ev('drop', { u, r: u.cr, a }); u.carry = 0; u.path = null; if (o.n) o.k = 'gather'; else u.o = { k: 'idle' }; return; }
+    if (by(u, b, 1)) { const T = G.teams[u.team], a = Math.floor(u.carry + .01); T.res[u.cr] += a; T.got += a; ev('drop', { u, r: u.cr, a }); u.carry = 0; u.path = null; if (o.n) o.k = 'gather'; else u.o = { k: 'idle' }; return; }
     if (u.dropV !== G.version) { u.dropV = G.version; u.path = null; }
     follow(u, dt, rectOf(b)); return;
   }
   if (o.k === 'build') {
     const b = G.byId.get(o.b); if (!b || b.done && b.hp >= b.max) { afterBuild(u, b); return; }
-    if (distTo(u, b) < 1 || BUILD[b.t].walk && distTo(u, b) < .1) {
+    if (by(u, b, 1) || BUILD[b.t].walk && distTo(u, b) < .1) {
       u.path = null; face(u, b, dt); u.anim = 'hammer'; const p = u.ph; u.ph += dt * 1.3; if (Math.floor(p) !== Math.floor(u.ph)) ev('work', { u, n: b, k: 'build' });
       const q = dt / BUILD[b.t].time; if (!b.done) { b.prog += q * .85; b.hp = Math.min(b.max, b.hp + q * .85 * b.max); if (b.prog >= 1) { b.prog = 1; b.done = true; b.hp = Math.max(b.hp, b.max * .98); recount(); G.version++; ev('done', b); } } else b.hp = Math.min(b.max, b.hp + q * b.max * .6);
       return;
     }
-    if (follow(u, dt, rectOf(b)) && distTo(u, b) > 1 && ++u.stuck > 4) { u.o = { k: 'idle' }; u.stuck = 0; } return;
+    if (follow(u, dt, rectOf(b)) && !by(u, b, 1) && ++u.stuck > 4) { u.o = { k: 'idle' }; u.stuck = 0; } return;
   }
 }
 const grow = (b, k) => { if (b.ripe) return; b.grow += k; if (b.grow >= 1) { b.grow = 1; b.ripe = 1; b.food = CROP[b.t].y; } };
@@ -365,10 +369,10 @@ const grow = (b, k) => { if (b.ripe) return; b.grow += k; if (b.grow >= 1) { b.g
 export const SLAY = 5;
 function butcher(u, b, dt) {
   const o = u.o; b.tend = .5;
-  if (u.lead) { if (distTo(u, b) < 1) { u.path = null; face(u, b, dt); u.anim = 'chop'; const p = u.ph; u.ph += dt * .95; if (Math.floor(p) !== Math.floor(u.ph)) ev('work', { u, n: b, k: 'butcher' }); u.lead.t = (u.lead.t || 0) + dt; if (u.lead.t >= SLAY) { const y = Math.round(ANIMAL[u.lead.k].y * (1 + G.teams[b.team].age * .1)); const T = G.teams[b.team]; T.res.food += y; T.got += y; b.made = (b.made || 0) + y; u.lead = null; ev('drop', { u, r: 'food', a: y }); } return; } follow(u, dt, rectOf(b)); return; }
+  if (u.lead) { if (by(u, b, 1)) { u.path = null; face(u, b, dt); u.anim = 'chop'; const p = u.ph; u.ph += dt * .95; if (Math.floor(p) !== Math.floor(u.ph)) ev('work', { u, n: b, k: 'butcher' }); u.lead.t = (u.lead.t || 0) + dt; if (u.lead.t >= SLAY) { const y = Math.round(ANIMAL[u.lead.k].y * (1 + G.teams[b.team].age * .1)); const T = G.teams[b.team]; T.res.food += y; T.got += y; b.made = (b.made || 0) + y; u.lead = null; ev('drop', { u, r: 'food', a: y }); } return; } follow(u, dt, rectOf(b)); return; }
   if (o.pen) { const p = G.byId.get(o.pen), a = p && p.animals.find(a => a.claim === u.id); if (!a) { o.pen = 0; u.path = null; return; } if (Math.hypot(u.x - a.x, u.z - a.z) < .75) { p.animals.splice(p.animals.indexOf(a), 1); u.lead = { k: a.k }; o.pen = 0; u.path = null; return; } goPoint(u, a.x, a.z, dt); return; }
   if (u.scan <= 0) { u.scan = .7; b.need = 1; let bp = null, bd = 40, ba = null; for (const p of G.bld) if (p.t === 'pen' && p.team === u.team && p.done) { const ad = p.animals.filter(a => a.g >= 1 && !a.claim), a = ad.find(a => p.all || ad.filter(q => q.k === a.k).length > 2), d = distTo(u, p); if (a && d < bd) { bd = d; bp = p; ba = a; } } if (bp) { ba.claim = u.id; o.pen = bp.id; b.need = 0; u.path = null; return; } }
-  if (distTo(u, b) > 1.2) follow(u, dt, rectOf(b)); else { u.path = null; u.anim = 'idle'; }
+  if (!by(u, b, 1.2)) follow(u, dt, rectOf(b)); else { u.path = null; u.anim = 'idle'; }
 }
 function penStep(b, dt) {
   const L = b.animals, k = b.tend > 0 ? 1 : .4; for (const a of L) { if (a.g < 1) a.g = Math.min(1, a.g + dt * k / ANIMAL[a.k].t); a.mv = 0; if (a.claim) { const u = G.byId.get(a.claim); if (!u || u.o.pen !== b.id) a.claim = 0; continue; } a.w -= dt; if (a.w < 0) { a.w = 3 + G.R() * 7; a.tx = b.x + (G.R() - .5) * (b.s - 1.3); a.tz = b.z + (G.R() - .5) * (b.s - 1.3); } if (a.tx !== undefined) { const dx = a.tx - a.x, dz = a.tz - a.z, d = Math.hypot(dx, dz); if (d > .08) { a.mv = 1; a.ph = (a.ph || 0) + dt; const t = Math.atan2(dx, dz) - a.rot; a.rot += Math.atan2(Math.sin(t), Math.cos(t)) * Math.min(1, dt * 4); a.x += dx / d * dt * .45; a.z += dz / d * dt * .45; } } }
