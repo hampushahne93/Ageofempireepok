@@ -1,6 +1,6 @@
 // Inspelade ljud med rum, avstånd och riktning. Filerna ligger i ljud.js
 let ac, fx, nat, rum, bufs = null, busy = 0, ear = null, natOn = 0; const last = {}, prev = {}, KEY = 'epoker-ljud';
-export const vol = { on: true, fx: .6, nat: .4 }; try { Object.assign(vol, JSON.parse(localStorage.getItem(KEY)) || {}); } catch { }
+export const vol = { on: true, fx: .6, nat: .1, v: 2 }; try { const d = JSON.parse(localStorage.getItem(KEY)); if (d) { if (d.v !== 2) d.nat = Math.min(d.nat ?? .1, .1); Object.assign(vol, d, { v: 2 }); } } catch { }
 export const setEar = f => ear = f;
 const apply = () => { if (!ac) return; const t = ac.currentTime; fx.gain.setTargetAtTime(vol.on ? vol.fx ** 1.6 : 0, t, .04); nat.gain.setTargetAtTime(vol.on ? vol.nat ** 1.6 * .5 : 0, t, .15); };
 export function setVol(k, v) { vol[k] = v; apply(); try { localStorage.setItem(KEY, JSON.stringify(vol)); } catch { } }
