@@ -14,13 +14,26 @@ export function fowPatch(s) {
 #ifdef USE_INSTANCING
 fwp=instanceMatrix*fwp;
 #endif
-vFw=(modelMatrix*fwp).xz;`);
+vFw=(modelMatrix*fwp).xz;
+#include <fog_vertex>`);
   s.fragmentShader = 'varying vec2 vFw; uniform sampler2D uFow; uniform float uFowOn; uniform float uT;\n' + s.fragmentShader.replace('#include <fog_fragment>', `
 { float ed=smoothstep(0.,2.5,min(min(vFw.x,vFw.y),min(${N}.-vFw.x,${N}.-vFw.y)));
 float fw=mix(1.,texture2D(uFow,vFw/${N}.).r*ed,uFowOn); vec3 fc=gl_FragColor.rgb; fc=mix(vec3(dot(fc,vec3(.3,.55,.15)))*vec3(.8,.9,1.),fc,smoothstep(.45,1.,fw));
 gl_FragColor.rgb=mix(vec3(.035,.04,.05),fc,fw); }`);
 }
 export function mk(m, extra) { m.onBeforeCompile = s => { fowPatch(s); extra && extra(s); }; m.customProgramCacheKey = () => m.type + (extra ? extra.key || extra.toString().length : 'b'); return m; }
+
+// Smuts, regnränder, slitage och bakad skugga i vrårna (aOc)
+const wear = (g = 1) => { const f = s => {
+  s.uniforms.uWz = { value: T.noise }; s.uniforms.uWg = { value: g };
+  s.vertexShader = 'attribute float aOc;varying float vOc;varying vec3 vWl;varying vec3 vWn;\n' + s.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\nvOc=aOc;vWl=position;vWn=normal;');
+  s.fragmentShader = 'varying float vOc;varying vec3 vWl;varying vec3 vWn;uniform sampler2D uWz;uniform float uWg;float wD;vec3 wN;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+{ float h=vWl.x+vWl.z*.83; wN=texture2D(uWz,vec2(h,vWl.y*.8+vWl.z*.4)*.55).rgb; float up=clamp(abs(vWn.y),0.,1.);
+float st=texture2D(uWz,vec2(h*1.3,vWl.y*.09)).g; float low=exp(-max(vWl.y,0.)*4.5)*(1.-up);
+wD=clamp(low*(.25+wN.r*.75)+smoothstep(.5,.72,st)*.34*(1.-up)+smoothstep(.52,.75,wN.r)*.3*up,0.,1.)*uWg;
+diffuseColor.rgb*=.86+.28*wN.b; diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.35+vec3(.045,.034,.022),wD);
+diffuseColor.rgb*=mix(vec3(1.),vec3(.2,.17,.17),clamp(vOc,0.,1.)); }`).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+(wN.g-.5)*.5+wD*.4,.06,1.);').replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectSpecular*=1.-vOc*.8;');
+}; f.key = 'wear'; return f; };
 
 // ---------- Texturer ----------
 const cv = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -67,7 +80,7 @@ export function initMaterials() {
   T.noise = (() => { const S = 256, c = cv(S), x = c.getContext('2d'), im = x.createImageData(S, S), n = makeNoise(77), w = (i, j, f, o) => { const u = i / S * f, v = j / S * f, a = i / S, b = j / S; return (n(u + o, v, 3) * (1 - a) + n(u - f + o, v, 3) * a) * (1 - b) + (n(u + o, v - f + 200, 3) * (1 - a) + n(u - f + o, v - f + 200, 3) * a) * b; }; for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const q = (j * S + i) * 4; im.data[q] = w(i, j, 6, 20) * 255; im.data[q + 1] = w(i, j, 16, 60) * 255; im.data[q + 2] = w(i, j, 40, 110) * 255; im.data[q + 3] = 255; } x.putImageData(im, 0, 0); return tex(c, false); })();
   T.grass = pair(512, 2.2, strands([[74, 92, 38], [88, 106, 44], [104, 118, 54], [62, 82, 34], [122, 124, 66]], 1, 20, 9000, 1.7, .9), 3);
   T.soil = pair(512, 2, soil, 4);
-  const std = (p, o = {}) => mk(new THREE.MeshStandardMaterial({ map: p.map, normalMap: p.normalMap, roughness: .9, metalness: 0, envMapIntensity: .55, ...o }));
+  const std = (p, { wg = .55, ...o } = {}) => mk(new THREE.MeshStandardMaterial({ map: p.map, normalMap: p.normalMap, roughness: .9, metalness: 0, envMapIntensity: .55, ...o }), wear(wg));
   M.stone = std(pair(512, 3, masonry([148, 142, 130], 40, 8, [92, 86, 76]), 5));
   M.marble = std(pair(512, 1.6, masonry([214, 204, 184], 18, 6, [168, 156, 134]), 6), { roughness: .75 });
   M.wood = std(pair(512, 2.4, planks, 7));
@@ -87,9 +100,18 @@ export function initMaterials() {
   M.cloth0 = std(cl, { color: TEAM[0], side: THREE.DoubleSide }); M.cloth1 = std(cl, { color: TEAM[1], side: THREE.DoubleSide });
   M.linen = std(cl, { color: '#c9b48c', side: THREE.DoubleSide });
   M.straw = std(pair(256, 3, strands([[206, 172, 92], [186, 150, 76], [222, 190, 116]], 0, 40, 2600, 2, .7), 16), { roughness: 1 });
-  M.earth = std(T.soil); M.iron = mk(new THREE.MeshStandardMaterial({ color: '#6d7078', roughness: .45, metalness: .85 })); M.bronze = mk(new THREE.MeshStandardMaterial({ color: '#b98545', roughness: .38, metalness: .9 }));
+  M.earth = std(T.soil); M.iron = mk(new THREE.MeshStandardMaterial({ color: '#6d7078', roughness: .45, metalness: .85 }), wear(.6)); M.bronze = mk(new THREE.MeshStandardMaterial({ color: '#b98545', roughness: .38, metalness: .9 }));
   M.meat = mk(new THREE.MeshStandardMaterial({ color: '#a83a34', roughness: .42 })); M.bone = mk(new THREE.MeshStandardMaterial({ color: '#efe4cc', roughness: .6 }));
   M.ember = mk(new THREE.MeshStandardMaterial({ color: '#ff7a1c', emissive: '#ff4a08', emissiveIntensity: 2.2, roughness: 1 })); M.leafy = mk(new THREE.MeshStandardMaterial({ color: '#5f8a34', roughness: .8 }));
+  M.brick = std(pair(512, 3, masonry([150, 74, 54], 34, 12, [150, 138, 122]), 41)); M.trim = std(pair(256, 1.2, masonry([206, 192, 164], 12, 4, [170, 156, 130]), 42));
+  M.concrete = std(pair(512, 1.6, (x, y, q, S) => { x.fillStyle = '#a3a5a3'; x.fillRect(0, 0, S, S); y.fillStyle = '#888'; y.fillRect(0, 0, S, S); blotch(x, S, q, 40, [130, 132, 128], .3, S * .16); blotch(x, S, q, 26, [190, 192, 188], .3, S * .14); for (let i = 0; i < 4; i++) { const p = i * S / 4; x.fillStyle = 'rgba(60,62,62,.5)'; x.fillRect(p, 0, 2, S); x.fillRect(0, p, S, 2); y.fillStyle = '#222'; y.fillRect(p, 0, 4, S); y.fillRect(0, p, S, 4); for (let j = 0; j < 4; j++) for (const [a, b] of [[24, 24], [104, 24], [24, 104], [104, 104]]) { x.fillStyle = 'rgba(50,50,50,.55)'; x.beginPath(); x.arc(p + a, j * S / 4 + b, 3, 0, 7); x.fill(); } } for (let i = 0; i < 26; i++) { const X = q() * S, w = 2 + q() * 9, g = x.createLinearGradient(0, 0, 0, S); g.addColorStop(0, 'rgba(60,58,52,.22)'); g.addColorStop(1, 'rgba(60,58,52,0)'); x.fillStyle = g; x.fillRect(X, 0, w, S); } grain(x, S, q, 14000, .1); grain(y, S, q, 14000, .2); }, 43), { roughness: .92, wg: .85 });
+  M.panel = std(pair(512, 2, (x, y, q, S) => { x.fillStyle = '#e6eaee'; x.fillRect(0, 0, S, S); y.fillStyle = '#aaa'; y.fillRect(0, 0, S, S); const L = [[0, 0, 256, 170], [256, 0, 256, 100], [256, 100, 128, 156], [384, 100, 128, 156], [0, 170, 128, 172], [128, 170, 128, 172], [256, 256, 256, 86], [0, 342, 300, 170], [300, 342, 212, 170]]; for (const [a, b, w, h] of L) { const v = q() * 16; x.fillStyle = rgb(222 + v, 227 + v, 233 + v); x.fillRect(a, b, w, h); x.strokeStyle = 'rgba(70,84,100,.75)'; x.lineWidth = 3; x.strokeRect(a, b, w, h); y.strokeStyle = '#000'; y.lineWidth = 5; y.strokeRect(a, b, w, h); for (const [u, t] of [[12, 12], [w - 12, 12], [12, h - 12], [w - 12, h - 12]]) { x.fillStyle = 'rgba(70,84,100,.7)'; x.beginPath(); x.arc(a + u, b + t, 2.6, 0, 7); x.fill(); } } grain(x, S, q, 4000, .04); }, 44), { roughness: .4, metalness: .12, envMapIntensity: .8, wg: .45 });
+  M.deck = std(pair(512, 2.2, (x, y, q, S) => { x.fillStyle = '#7f868c'; x.fillRect(0, 0, S, S); y.fillStyle = '#999'; y.fillRect(0, 0, S, S); const n = 4, w = S / n; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const v = (q() - .5) * 22; x.fillStyle = rgb(126 + v, 133 + v, 139 + v); x.beginPath(); x.roundRect(i * w + 3, j * w + 3, w - 6, w - 6, 10); x.fill(); y.fillStyle = '#ccc'; y.beginPath(); y.roundRect(i * w + 4, j * w + 4, w - 8, w - 8, 10); y.fill(); x.strokeStyle = 'rgba(40,46,52,.7)'; x.lineWidth = 3; x.strokeRect(i * w, j * w, w, w); if (q() < .3) for (let k = 0; k < 7; k++) { x.fillStyle = 'rgba(40,46,52,.55)'; x.fillRect(i * w + 24, j * w + 26 + k * 11, w - 48, 4); y.fillStyle = '#222'; y.fillRect(i * w + 24, j * w + 26 + k * 11, w - 48, 4); } } blotch(x, S, q, 26, [60, 60, 58], .25, S * .1); grain(x, S, q, 9000, .1); grain(y, S, q, 9000, .15); }, 47), { roughness: .7, metalness: .2, wg: .8 });
+  M.glass = std(pair(256, .6, (x, y, q, S) => { for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { const v = q() * 26, lit = q() < .2; x.fillStyle = lit ? '#e8cf8e' : rgb(26 + v, 48 + v, 66 + v); x.fillRect(i * 64, j * 64, 64, 64); x.fillStyle = 'rgba(190,200,208,.9)'; x.fillRect(i * 64, j * 64, 4, 64); x.fillRect(i * 64, j * 64, 64, 4); } y.fillStyle = '#888'; y.fillRect(0, 0, S, S); }, 45), { roughness: .1, metalness: .6, envMapIntensity: 1.6, wg: .15 });
+  const plain = ({ wg, ...o }) => mk(new THREE.MeshStandardMaterial(o), wg ? wear(wg) : undefined); M.steel = plain({ wg: .7, color: '#a3abb2', roughness: .42, metalness: .75 }); M.gun = plain({ wg: .5, color: '#3d4247', roughness: .45, metalness: .7 }); M.asphalt = std(pair(256, 1.5, (x, y, q, S) => { x.fillStyle = '#3c3e40'; x.fillRect(0, 0, S, S); y.fillStyle = '#777'; y.fillRect(0, 0, S, S); grain(x, S, q, 16000, .2); grain(y, S, q, 16000, .4); blotch(x, S, q, 14, [30, 30, 32], .4, S * .16); }, 46), { roughness: .95 }); M.olive = plain({ wg: .8, color: '#5a6242', roughness: .8, metalness: .15 }); M.hazard = std({ map: tex((() => { const c = cv(128), x = c.getContext('2d'); x.fillStyle = '#e8b21c'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#1b1b1c'; for (let i = -2; i < 4; i++) { x.beginPath(); x.moveTo(i * 64, 128); x.lineTo(i * 64 + 32, 128); x.lineTo(i * 64 + 160, 0); x.lineTo(i * 64 + 128, 0); x.fill(); } return c; })()), normalMap: null });
+  M.glow = plain({ color: '#0a8fc4', emissive: '#00a8ff', emissiveIntensity: 1.0, roughness: .4 }); M.glowo = plain({ color: '#e0701c', emissive: '#ff5a08', emissiveIntensity: 1.0, roughness: .4 }); M.lamp = plain({ color: '#fff3cc', emissive: '#ffd98a', emissiveIntensity: 1.5, roughness: .5 }); M.paintw = plain({ wg: .6, color: '#eceff1', roughness: .5 }); M.paint0 = plain({ wg: .5, color: TEAM[0], roughness: .4, metalness: .2 }); M.paint1 = plain({ wg: .5, color: TEAM[1], roughness: .4, metalness: .2 });
+  M.shieldw = plain({ color: '#48d8ff', emissive: '#1fb4ff', emissiveIntensity: 1.1, transparent: true, opacity: .5, depthWrite: false, side: THREE.DoubleSide });
+  M.dome = mk(new THREE.MeshStandardMaterial({ color: '#9fe8ff', transparent: true, opacity: .28, roughness: .08, metalness: .3, envMapIntensity: 1.6, depthWrite: false, side: THREE.DoubleSide }));
   M.dark = mk(new THREE.MeshStandardMaterial({ color: '#120d0a', roughness: 1 }));
   M.leaf = leafMat('oak'); M.birch = leafMat('birch'); M.pine = leafMat('pine'); M.bush = M.leaf; M.wheat = leafMat('wheat'); M.carrot = leafMat('carrot'); M.potato = leafMat('potato');
   M.bark = std(pair(256, 4, strands([[88, 72, 56], [106, 90, 72], [66, 52, 40]], 1, 70, 1300, 4, .25), 17)); M.birchBark = std(pair(256, 1.5, (x, y, r, S) => { x.fillStyle = '#d8d4c8'; x.fillRect(0, 0, S, S); y.fillStyle = '#aaa'; y.fillRect(0, 0, S, S); blotch(x, S, r, 20, [160, 150, 135], .3, 40); for (let i = 0; i < 70; i++) { x.fillStyle = rgb(40, 36, 32, .5 + r() * .5); const X = r() * S, Y = r() * S, w = 6 + r() * 40, h = 1 + r() * 5; x.fillRect(X, Y, w, h); y.fillStyle = '#333'; y.fillRect(X, Y, w, h); } }, 18));
@@ -122,16 +144,16 @@ const bump = (s, vary, k, f) => {
   s.uniforms.uNz = { value: T.noise }; s.vertexShader = 'varying vec3 vLp;\n' + s.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\nvLp=position;');
   s.fragmentShader = 'varying vec3 vLp;uniform sampler2D uNz;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
 diffuseColor.rgb*=.86+.28*texture2D(uNz,vLp.xy*${f}+vLp.z*.9).b;`).replace('#include <normal_fragment_maps>', `
-{ float hh=(texture2D(uNz,vec2(vLp.x+vLp.z*.8,vLp.y*.42)*${f}).g*.7+texture2D(uNz,vec2(vLp.z-vLp.x*.6,vLp.y)*${f}*2.3).b*.3)*${k}*(1.-vMt.y*.8);
+{ float hh=(texture2D(uNz,vec2(vLp.x+vLp.z*.8,vLp.y*.42)*${f}).g*.7+texture2D(uNz,vec2(vLp.z-vLp.x*.6,vLp.y)*${f}*2.3).b*.3)*${k}*(1.-vMt.y*.8)*smoothstep(.25,.75,vMt.z);
 vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);vec3 gd=sign(dt)*(dFdx(hh)*r1+dFdy(hh)*r2);normal=normalize(abs(dt)*normal-gd); }`);
 };
 const rigExtra = s => {
   s.vertexShader = RIG + '\nvarying vec3 vMt;\n' + s.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\nvColor.rgb=mix(vColor.rgb,vColor.rgb*iTeam,aMat.x);vMt=aMat;')
     .replace('#include <beginnormal_vertex>', 'vec3 objectNormal=normal; vec3 rp=position; rig(rp,objectNormal);').replace('#include <begin_vertex>', 'vec3 transformed=rp;');
-  s.fragmentShader = 'varying vec3 vMt;\n' + s.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vMt.z;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vMt.y;');
-  bump(s, 0, '.055', '1.6');
+  s.fragmentShader = 'varying vec3 vMt;\n' + s.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor=min(vMt.z,1.);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vMt.y;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=step(1.5,vMt.z)*vColor.rgb*1.25;');
+  bump(s, 0, '.016', '1.6');
 }; rigExtra.key = 'rig';
 export function rigMaterial() { return mk(new THREE.MeshStandardMaterial({ vertexColors: true, envMapIntensity: .8 }), rigExtra); }
 export function rigDepth() { const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); m.onBeforeCompile = s => { s.vertexShader = RIG + "\n" + s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed=position; vec3 dn=vec3(0.,1.,0.); rig(transformed,dn);'); }; m.customProgramCacheKey = () => 'rigd'; return m; }
-const vcExtra = s => { s.vertexShader = 'attribute vec3 aMat;varying vec3 vMt;\n' + s.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\nvMt=aMat;'); s.fragmentShader = 'varying vec3 vMt;\n' + s.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vMt.z;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vMt.y;'); bump(s, 0, '.09', '1.1'); }; vcExtra.key = 'vc';
+const vcExtra = s => { s.vertexShader = 'attribute vec3 aMat;varying vec3 vMt;\n' + s.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\nvMt=aMat;'); s.fragmentShader = 'varying vec3 vMt;\n' + s.fragmentShader.replace('#include <roughnessmap_fragment>', `float roughnessFactor=vMt.z; float gV=0.; if(vMt.x>.5){ vec3 q=vLp; float a=texture2D(uNz,q.xy*.9+q.z*.6).r,c=texture2D(uNz,q.xz*2.+q.y).b; float v=sin(q.x*11.+q.y*7.+a*5.)+sin(q.z*13.-q.y*9.+a*7.)+sin((q.x+q.z)*21.)*.35+(c-.5)*2.2; gV=smoothstep(.95,1.12,v); diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.4*smoothstep(.6,.98,v)),vec3(.95,.56,.1)*(.7+.6*c),gV); roughnessFactor=mix(roughnessFactor,.34,gV); }`).replace('#include <metalnessmap_fragment>', 'float metalnessFactor=max(vMt.y,gV*.85);'); bump(s, 0, '.06', '1.1'); }; vcExtra.key = 'vc';
 export function vcMaterial() { return mk(new THREE.MeshStandardMaterial({ vertexColors: true, envMapIntensity: .7 }), vcExtra); }
