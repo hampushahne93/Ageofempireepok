@@ -18,5 +18,6 @@ Skapa en **Web Service** från det här repot.
 - `js/ai.js`: datormotståndaren
 - `js/models.js`, `js/houses.js`, `js/vehicles.js`: gubbar, djur, träd, hus och fordon
 - `js/core.js`, `js/view.js`: material, ljus och allt som ritas
-- `js/ui.js`, `js/main.js`, `js/sound.js`: styrning, start, sparning och ljud
+- `js/ui.js`, `js/main.js`: styrning, start och sparning
+- `js/sound.js`, `js/ljud.js`: ljudet och de inspelade ljuden (fri licens, CC0)
 - `server.js`: servern som skickar ut spelet, och som onlineläget byggs på senare

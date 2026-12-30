@@ -21,12 +21,12 @@ export function init(canvas) {
   U.fow.value = fowTex; initFx();
 }
 // ---------- Dimma ----------
-const fowD = new Uint8Array(N * N), fowTex = new THREE.DataTexture(fowD, N, N, THREE.RedFormat); fowTex.magFilter = fowTex.minFilter = THREE.LinearFilter; fowTex.needsUpdate = true;
+const fowD = new Uint8Array(N * N * 4).fill(255), fowTex = new THREE.DataTexture(fowD, N, N, THREE.RGBAFormat); fowTex.magFilter = fowTex.minFilter = THREE.LinearFilter; fowTex.needsUpdate = true;
 export const vis = new Uint8Array(N * N), exp = new Uint8Array(N * N), fowF = new Float32Array(N * N); let fowT = 0;
 export const seen = (x, z) => vis[(x | 0) + (z | 0) * N] || !U.fowOn.value;
 function fog(dt) {
   fowT -= dt; if (fowT <= 0) { fowT = .22; vis.fill(0); const mark = (x, z, r) => { const x0 = Math.max(0, x - r | 0), x1 = Math.min(N - 1, x + r | 0), z0 = Math.max(0, z - r | 0), z1 = Math.min(N - 1, z + r | 0), r2 = r * r; for (let j = z0; j <= z1; j++) for (let i = x0; i <= x1; i++) if ((i + .5 - x) ** 2 + (j + .5 - z) ** 2 < r2) vis[i + j * N] = exp[i + j * N] = 1; }; for (const u of G.units) if (u.team === 0 && !u.dead && !u.in) mark(u.x, u.z, UNITS[u.t].sight); for (const b of G.bld) if (b.team === 0) mark(b.x, b.z, b.done ? BUILD[b.t].sight + b.s / 2 : 3); }
-  const k = Math.min(1, dt * 4); for (let i = 0; i < N * N; i++) { const t = exp[i] ? 1 : 0; fowF[i] += (t - fowF[i]) * k; fowD[i] = fowF[i] * 255; } fowTex.needsUpdate = true;
+  const k = Math.min(1, dt * 4); for (let i = 0; i < N * N; i++) { const t = exp[i] ? 1 : 0; fowF[i] += (t - fowF[i]) * k; fowD[i * 4] = fowF[i] * 255; } fowTex.needsUpdate = true;
 }
 
 // ---------- Världen ----------
@@ -224,7 +224,9 @@ export function camera(dt) {
   cam.position.set(C.x + Math.sin(C.yaw) * Math.cos(pit) * C.d + j(), C.y + Math.sin(pit) * C.d + j(), C.z + Math.cos(C.yaw) * Math.cos(pit) * C.d + j()); cam.lookAt(C.x, C.y + .4, C.z); cam.updateMatrixWorld();
   const S = C.d * .62 + 4, q = 2 * S / sun.shadow.mapSize.x, sx = Math.round(C.x / q) * q, sz = Math.round(C.z / q) * q, sc = sun.shadow.camera; sun.target.position.set(sx, 0, sz); sun.position.set(sx - 34, 36, sz + 17); if (Math.abs(sc.right - S) > .5) { sc.left = sc.bottom = -S; sc.right = sc.top = S; sc.near = 5; sc.far = 100; sc.updateProjectionMatrix(); }
 }
-export function frame(dt, t) { U.time.value = t; fog(dt); camera(dt); drawB(dt); cull(); drawUnits(t); drawFx(dt); R.render(scene, cam); }
+// Ett fel i en del får inte stoppa resten
+const errs = new Set(), safe = (f, a) => { try { f(a); } catch (e) { if (!errs.has(e.message)) { errs.add(e.message); console.error(e); } } };
+export function frame(dt, t) { U.time.value = t; safe(fog, dt); camera(dt); safe(drawB, dt); safe(cull); safe(drawUnits, t); safe(drawFx, dt); R.render(scene, cam); }
 const ray = new THREE.Raycaster(), nd = new THREE.Vector2();
 export function ground(px, py) { nd.set(px / innerWidth * 2 - 1, 1 - py / innerHeight * 2); ray.setFromCamera(nd, cam); const o = ray.ray.origin, d = ray.ray.direction; let a = 0, s = .5; for (let i = 0; i < 400; i++) { a += s; const x = o.x + d.x * a, y = o.y + d.y * a, z = o.z + d.z * a; if (y < Math.max(0, x > 0 && z > 0 && x < N && z < N ? heightAt(x, z) : 0)) { if (s < .02) return { x, z }; a -= s; s *= .3; } } return { x: C.x, z: C.z }; }
 export function screen(x, y, z) { v3.set(x, y, z).project(cam); return [(v3.x + 1) / 2 * innerWidth, (1 - v3.y) / 2 * innerHeight, v3.z]; }

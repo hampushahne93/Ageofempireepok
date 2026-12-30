@@ -313,13 +313,16 @@ export function findJob(u, r) {
 function nearDropDist(p, team, r) { let m = 60; for (const b of G.bld) if (b.team === team && b.done && BUILD[b.t].drop?.includes(r)) m = Math.min(m, Math.hypot(b.x - p.x, b.z - p.z)); return m; }
 export function cmdJob(us, r) { let n = 0, first = null; for (const u of us) if (u.t === 'vill') { if (u.in) leave(u); const m = findJob(u, r); if (m) { cmdGather([u], m); first ||= m; n++; } } return n ? first : null; }
 export function cmdExplore(us) { for (const u of us) if (!UNITS[u.t].siege) setOrder(u, { k: 'explore', bad: [] }); }
+const rm = new Uint8Array(N * N), rq = new Int32Array(N * N);
+// Alla rutor som går att nå härifrån. Med wood får man tränga sig genom träd och buskar
+function reach(u, wood) { rm.fill(0); PT = u.team; const B = G.block; let a = 0, b = 0; const s = ti(cl(u.x, 1, N - 2), cl(u.z, 1, N - 2)); rm[s] = 1; rq[b++] = s; while (a < b) { const c = rq[a++], x = c % N, z = c / N | 0; for (let d = 0; d < 4; d++) { const nx = x + DX[d], nz = z + DZ[d]; if (nx < 1 || nz < 1 || nx > N - 2 || nz > N - 2) continue; const n = nx + nz * N; if (rm[n] || !pass(B[n]) && !(wood && B[n] === 2)) continue; rm[n] = 1; rq[b++] = n; } } return rm; }
 function explore(u, dt) {
   const o = u.o; if (u.hp < u.max * .45) { const h = G.bld.find(b => b.team === u.team && b.t === 'tc') || G.bld.find(b => b.team === u.team); ev('scoutHurt', u); u.o = h ? { k: 'move', x: h.x, z: h.z + h.s / 2 + 1.5 } : { k: 'idle' }; u.path = null; return; }
   o.chk = (o.chk || 0) - dt; if (o.x !== undefined && o.chk <= 0) { o.chk = .5; if (isKnown(o.x, o.z)) { o.x = undefined; u.path = null; } }
   if (o.x === undefined) {
-    if (o.wait > G.t) { u.anim = 'idle'; return; } const others = G.units.filter(q => q !== u && !q.dead && q.team === u.team && q.o.k === 'explore' && q.o.x !== undefined); let bs = 1e9, bx, bz, left = 0;
-    for (let z = 3; z < N - 3; z++) for (let x = 3; x < N - 3; x++) { if (known[x + z * N] || G.block[x + z * N] === 1) continue; left++; if ((x * 7 + z * 13 + (G.t | 0)) % 3) continue; if (o.bad.some(q => Math.abs(q[0] - x) < 4 && Math.abs(q[1] - z) < 4)) continue; let s = Math.hypot(x - u.x, z - u.z); for (const q of others) if (Math.hypot(q.o.x - x, q.o.z - z) < 16) s += 25; if (s < bs) { bs = s; bx = x; bz = z; } }
-    if (bx === undefined) { if (left > 40 && o.bad.length && !o.again) { o.again = 1; o.bad = []; o.wait = G.t + 1; return; } u.o = { k: 'idle' }; u.hx = u.x; u.hz = u.z; ev('explored', u); return; }
+    if (o.wait > G.t) { u.anim = 'idle'; return; } const others = G.units.filter(q => q !== u && !q.dead && q.team === u.team && q.o.k === 'explore' && q.o.x !== undefined); let bs = 1e9, bx, bz, left = 0; const air = UNITS[u.t].air;
+    for (let W = 0; W < 2 && bx === undefined; W++) { const ok = air ? null : reach(u, W); left = 0; o.gt = 0; for (let z = 3; z < N - 3; z++) for (let x = 3; x < N - 3; x++) { if (known[x + z * N] || G.block[x + z * N] === 1 && !air) continue; left++; if (ok && !ok[x + z * N]) continue; if ((x * 7 + z * 13 + (G.t | 0)) % 3) continue; if (o.bad.some(q => Math.abs(q[0] - x) < 4 && Math.abs(q[1] - z) < 4)) continue; let s = Math.hypot(x - u.x, z - u.z); for (const q of others) if (Math.hypot(q.o.x - x, q.o.z - z) < 16) s += 25; if (s < bs) { bs = s; bx = x; bz = z; } } if (air) break; }
+    if (bx === undefined) { if (left > 40 && o.bad.length && !o.again) { o.again = 1; o.bad = []; o.wait = G.t + 1; return; } u.o = { k: 'idle' }; u.hx = u.x; u.hz = u.z; ev(left > 400 ? 'sealed' : 'explored', u); return; }
     o.x = bx + .5; o.z = bz + .5; u.path = null; u.repath = 0;
   }
   if (follow(u, dt, { x0: o.x, z0: o.z, x1: o.x, z1: o.z })) { if (!isKnown(o.x, o.z)) { o.bad.push([o.x | 0, o.z | 0]); if (o.bad.length > 60) o.bad.shift(); } o.x = undefined; }
@@ -368,7 +371,9 @@ function follow(u, dt, goal) {
     if (u.repath > G.t) { u.anim = 'idle'; return false; }
     u.path = findPath(u.x, u.z, goal); u.pi = 0;
     // Instängd mellan buskar och träd: kliv igenom i stället för att stå kvar
-    if (!u.path.ok && u.path.length < 2 && u.o.k !== 'move' && u.o.k !== 'amove' && u.o.k !== 'explore') { const p = findPath(u.x, u.z, goal, 5200, true); if (p.ok) { u.path = p; u.ghost = G.t + 6; } } u.repath = G.t + .5; if (!u.path.length) { u.path = null; u.repath = G.t + 1; return u.o.k === 'move' || u.o.k === 'amove' || u.o.k === 'explore'; }
+    if (!u.path.ok && u.path.length < 2 && u.o.k !== 'move' && u.o.k !== 'amove' && u.o.k !== 'explore') { const p = findPath(u.x, u.z, goal, 5200, true); if (p.ok) { u.path = p; u.ghost = G.t + 6; } } // Skogen spärrar vägen helt: tränga sig igenom
+    else if (!u.path.ok && !u.o.gt && (u.o.k === 'move' || u.o.k === 'amove' || u.o.k === 'explore') && G.block[ti(goal.x0, goal.z0)] !== 1) { u.o.gt = 1; const p = findPath(u.x, u.z, goal, 9000, true); if (p.ok) { u.path = p; u.ghost = G.t + 60; } }
+    u.repath = G.t + .5; if (!u.path.length) { u.path = null; u.repath = G.t + 1; return u.o.k === 'move' || u.o.k === 'amove' || u.o.k === 'explore'; }
   }
   if (u.path.ok === false && u.pi === 0 && UNITS[u.t].mil && (u.o.k === 'amove' || u.o.k === 'attack')) { const l = u.path.at(-1) || [u.x, u.z]; let w = null, wd = 3; for (const b of G.bld) if (b.team !== u.team && BUILD[b.t].wall) { const d = Math.hypot(b.x - l[0], b.z - l[1]); if (d < wd) { wd = d; w = b; } } if (w && u.o.e !== w.id) { u.o = { k: 'attack', e: w.id, man: 1, then: u.o.k === 'amove' ? u.o : u.o.then || { k: 'amove', x: goal.x0, z: goal.z0 } }; u.path = null; u.repath = 0; return false; } }
   const p = u.path[u.pi]; if (!p) { u.path = null; return true; }
