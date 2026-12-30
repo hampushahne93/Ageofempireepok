@@ -6,7 +6,10 @@ Spelet körs direkt i webbläsaren, på mobil och dator.
 
 ## Lägga ut på Render
 
-Skapa en **Static Site** från det här repot. Lämna *Build Command* tomt och skriv `.` som *Publish Directory*.
+Skapa en **Web Service** från det här repot.
+
+- *Build Command:* `npm install`
+- *Start Command:* `npm start`
 
 ## Filerna
 
@@ -16,3 +19,4 @@ Skapa en **Static Site** från det här repot. Lämna *Build Command* tomt och s
 - `js/models.js`, `js/houses.js`: gubbar, djur, träd och hus
 - `js/core.js`, `js/view.js`: material, ljus och allt som ritas
 - `js/ui.js`, `js/main.js`, `js/sound.js`: styrning, start, sparning och ljud
+- `server.js`: servern som skickar ut spelet, och som onlineläget byggs på senare
