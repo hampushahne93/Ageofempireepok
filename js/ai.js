@@ -2,9 +2,9 @@
 import { G, CROP, cmdBuy, crewOf, TECH, techBlock, techCost, cmdTech, cmdTrade, priceOf, BUILD, UNITS, AGES, N, afford, cmdBuild, cmdGather, cmdMove, cmdPlace, cmdTrain, cmdAttack, canPlace, ageBlock, nearNode, exposed, LAST_AGE } from './sim.js';
 
 export const DIFF = [
-  { n: 'Lugn', d: 'Lär dig i din egen takt', vill: [11, 16, 22, 26], tick: 2.2, first: 520, wave: 5, grow: 2, gap: 190, bonus: .75 },
-  { n: 'Jämn', d: 'Bygger och anfaller på allvar', vill: [15, 25, 34, 42], tick: 1.2, first: 330, wave: 7, grow: 4, gap: 135, bonus: 1 },
-  { n: 'Tuff', d: 'Samlar fortare och kommer tidigt', vill: [18, 32, 42, 52], tick: .7, first: 230, wave: 9, grow: 6, gap: 100, bonus: 1.3 },
+  { n: 'Lugn', d: 'Lär dig i din egen takt', vill: [12, 19, 26, 30], guard: [3, 7, 12, 18], tick: 2.2, first: 520, wave: 5, grow: 2, gap: 190, bonus: .75 },
+  { n: 'Jämn', d: 'Bygger och anfaller på allvar', vill: [18, 30, 40, 48], guard: [5, 12, 20, 30], tick: 1.2, first: 330, wave: 7, grow: 4, gap: 135, bonus: 1 },
+  { n: 'Tuff', d: 'Samlar fortare och kommer tidigt', vill: [21, 37, 48, 58], guard: [7, 16, 28, 40], tick: .7, first: 230, wave: 9, grow: 6, gap: 100, bonus: 1.3 },
 ];
 const threatened = b => b.some(x => x.hit > 0);
 export class AI {
@@ -31,7 +31,7 @@ export class AI {
   think() {
     const T = this.T = G.teams[this.team], me = this.team; this.b = G.bld.filter(b => b.team === me); this.u = G.units.filter(u => u.team === me && !u.dead); this.v = this.u.filter(u => u.t === 'vill');
     const mil = this.u.filter(u => UNITS[u.t].mil), tc = this.b.find(b => b.t === 'tc' && b.done), home = tc || this.b[0] || this.u[0]; if (!home) return;
-    const vMax = this.D.vill[T.age];
+    const vMax = this.D.vill[T.age], guard = this.D.guard[T.age];
     // Ofärdiga hus får nya byggare
     for (const b of this.b) if (!b.done && !this.v.some(u => u.o.k === 'build' && u.o.b === b.id)) { const w = this.v.filter(u => u.o.k !== 'build').sort((p, q) => Math.hypot(p.x - b.x, p.z - b.z) - Math.hypot(q.x - b.x, q.z - b.z))[0]; if (w) cmdBuild([w], b); }
     const pending = this.b.filter(b => !b.done).length;
@@ -69,25 +69,27 @@ export class AI {
       else if (T.age && !this.count('smith', 1)) this.place('smith', home, 6, 16, 2);
       else if (T.age > 1 && !this.count('market', 1)) this.place('market', home, 6, 16, 2);
       else if (T.age > 2 && this.count('bastion', 1) < 2) this.place('bastion', home, 6, 14, 4);
-      else if (T.age && this.count('tower', 1) < Math.min(4, T.age * 2)) this.place('tower', home, 7, 12, 2);
+      else if (T.age && this.count('tower', 1) < Math.min(6, 1 + T.age * 2)) this.place('tower', home, 7, 12, 2);
       else if (T.age > 1 && !this.count('siege', 1)) this.place('siege', home, 6, 16, 3);
       else if (T.age > 1 && !this.count('castle', 1)) this.place('castle', home, 7, 15, 5);
       else if (!tc && T.age) this.place('tc', home, 3, 12, 6);
-      else if (T.res.wood > 500 && this.count('rax', 1) < 2 + T.age) this.place('rax', home, 7, 17, 2);
+      else if (T.res.wood > 300 && this.count('rax', 1) < 2 + T.age) this.place('rax', home, 7, 17, 2);
     }
     for (const b of this.b) if (b.t === 'pen' && b.done && b.animals.length < 4 && T.res.food > 180 && !wantAge) cmdBuy(b, b.animals.length < 2 ? 'pig' : 'sheep');
     const sm = this.b.find(b => b.t === 'smith' && b.done && !b.q.length); if (sm && !wantAge) for (const k of ['tool', 'atk', 'arm', 'bow']) if (!techBlock(me, k)) { const c = techCost(me, k); if (Object.keys(c).every(q => T.res[q] > c[q] * 1.6)) { cmdTech(sm, k); break; } }
     if (this.count('market')) { const need = AGES[T.age + 1]?.cost || {}; for (const q of ['stone', 'food', 'wood']) { if (T.res.gold > 500 + (need.gold || 0) && T.res[q] < 150 + (wantAge ? need[q] || 0 : 0)) { cmdTrade(me, q, true); break; } if (T.res[q] > 900 + (need[q] || 0) && T.res.gold < 600) { cmdTrade(me, q, false); break; } } }
     // Armé. Spara till nästa ålder om den är nära
-    const saving = this.v.length < vMax * .7 && mil.length > 2 + T.age * 6 && !threatened(this.b) || wantAge && !(afford(me, AGES[T.age + 1].cost)) && mil.length > 4 + T.age * 6;
+    const saving = this.v.length < vMax * .7 && mil.length > 2 + guard * .5 && !threatened(this.b) || wantAge && !(afford(me, AGES[T.age + 1].cost)) && mil.length > 4 + guard * .6;
     if (!saving) for (const b of this.b) if (b.done && b.q.length < 2) { const tr = BUILD[b.t].train; if (!tr || b.t === 'tc') continue; if (b.t === 'siege' && mil.filter(u => u.t === 'treb').length >= 3) continue; const foes = G.units.filter(u => u.team !== me && u.t === 'cav').length; const t = tr.length > 1 ? (foes > 3 || G.R() < .4 || T.res.gold < 15 ? 'spear' : 'sword') : tr[0]; cmdTrain(b, t); }
     // Försvar
     let threat = null; for (const b of this.b) if (b.hit > 0) { threat = G.units.filter(u => u.team !== me && !u.dead).sort((p, q) => Math.hypot(p.x - b.x, p.z - b.z) - Math.hypot(q.x - b.x, q.z - b.z))[0]; if (threat && Math.hypot(threat.x - b.x, threat.z - b.z) < 14) break; threat = null; }
     this.atk = this.atk.filter(u => !u.dead); const inA = new Set(this.atk);
     const homeA = mil.filter(u => !inA.has(u)); if (threat) { const f = homeA.filter(u => u.o.k !== 'attack'); if (f.length) cmdMove(f, threat.x, threat.z, true); }
+    if (!threat && tc) homeA.forEach((u, i) => { if (u.o.k === 'idle' && Math.hypot(u.x - tc.x, u.z - tc.z) > 13) cmdMove([u], tc.x + Math.cos(i * 2.4) * 5.5, tc.z + Math.sin(i * 2.4) * 5.5); });
     // Anfall
-    if (!threat && G.t > this.next && homeA.length >= this.wave) {
-      this.atk.push(...homeA); this.wave = Math.min(45, this.wave + this.D.grow); this.next = G.t + this.D.gap; this.march(this.atk); if (G.onEvent) G.onEvent('march', { team: me, n: this.atk.length });
+    // Bara anfallsstyrkan går i väg, hemmavakten stannar och vaktar byn
+    if (!threat && G.t > this.next && homeA.length >= this.wave + Math.min(guard, (G.t - this.next < 60 ? 1 : .35) * guard)) {
+      const go = homeA.slice().sort((a, b) => (b.t === 'treb') - (a.t === 'treb') || b.hp / b.max - a.hp / a.max).slice(0, Math.max(this.wave, homeA.length - guard)); this.atk.push(...go); this.wave = Math.min(45, this.wave + this.D.grow); this.next = G.t + this.D.gap; this.march(this.atk); if (G.onEvent) G.onEvent('march', { team: me, n: this.atk.length });
     } else { const f = this.atk.filter(u => u.o.k === 'idle'); if (f.length) this.march(f); }
   }
   march(us) { const c = us[0]; let t = null, bd = 1e9; for (const b of G.bld) if (b.team !== this.team && !BUILD[b.t].walk && !BUILD[b.t].wall) { const d = Math.hypot(b.x - c.x, b.z - c.z) + (b.t === 'house' ? 5 : 0); if (d < bd) { bd = d; t = b; } } if (!t) return; const dx = c.x - t.x, dz = c.z - t.z, d = Math.hypot(dx, dz) || 1; if (d < 7) cmdAttack(us, t); else cmdMove(us, t.x + dx / d * 3, t.z + dz / d * 3, true); }
