@@ -1,0 +1,18 @@
+# Epoker
+
+Från klubba till drönare. Ett strategispel i 3D där du bygger en by, odlar, föder upp djur och tar ditt folk från stenåldern till medeltiden. Fler epoker kommer.
+
+Spelet körs direkt i webbläsaren, på mobil och dator.
+
+## Lägga ut på Render
+
+Skapa en **Static Site** från det här repot. Lämna *Build Command* tomt och skriv `.` som *Publish Directory*.
+
+## Filerna
+
+- `index.html`: sidan och panelerna
+- `js/sim.js`: spelets regler, priser och värden
+- `js/ai.js`: datormotståndaren
+- `js/models.js`, `js/houses.js`: gubbar, djur, träd och hus
+- `js/core.js`, `js/view.js`: material, ljus och allt som ritas
+- `js/ui.js`, `js/main.js`, `js/sound.js`: styrning, start, sparning och ljud
