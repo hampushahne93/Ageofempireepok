@@ -30,6 +30,7 @@ export const AIR = 3; // flyghöjd
 const isAir = u => u.u && UNITS[u.t].air, ageOf = u => G.teams[u.team].age;
 export const shoots = u => UNITS[u.t].ranged || UNITS[u.t].mil && ageOf(u) > 3;
 export const canHit = (u, e) => !isAir(e) || !u.u || shoots(u) && !UNITS[u.t].siege;
+export const sightOf = u => val(UNITS[u.t].sight, ageOf(u));
 export const ur = u => val(UNITS[u.t].r, ageOf(u));
 // Moderna maskiner drar energi
 export function ucost(t, team) { const a = G.teams[team].age, c = { ...UNITS[t].cost }, p = t === 'cav' ? [0, 40, 70] : t === 'treb' ? [0, 40, 90] : ['sword', 'spear', 'archer'].includes(t) ? [0, 0, 12] : null; if (a > 4 && p && p[a - 4]) c.power = p[a - 4]; if (a > 3 && (t === 'cav' || t === 'treb')) c.gold = Math.round(c.gold * [1.4, 2, 2.6][a - 4] / 10) * 10; return c; }

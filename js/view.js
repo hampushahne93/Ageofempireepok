@@ -1,6 +1,6 @@
 // Allt som syns i 3D: marken, vattnet, skogen, enheterna, effekterna
 import * as THREE from 'three';
-import { AIR, LAUNCH, SHIELD_R, ur, N, HN, G, setKnown, UNITS, BUILD, CROP, ANIMAL, heightAt, rng, val, makeNoise } from './sim.js';
+import { AIR, LAUNCH, SHIELD_R, ur, N, HN, G, setKnown, UNITS, BUILD, CROP, ANIMAL, heightAt, rng, val, makeNoise, sightOf } from './sim.js';
 import { M, T, U, TEAM, mk, soft, rigMaterial, rigDepth, vcMaterial, initMaterials } from './core.js';
 import { human, quad, trebuchet, cannon, tree, bushLeaves, berries, rocks, stump, arrowGeo, rockGeo, wheatGeo, livestock, apples, carrotRoot, potatoRoot, cropCards } from './models.js';
 import { armoredCar, tank, hover, howitzer, rocketTruck, mech, heli, rotor, drone, train } from './vehicles.js';
@@ -25,7 +25,7 @@ const fowD = new Uint8Array(N * N * 4).fill(255), fowTex = new THREE.DataTexture
 export const vis = new Uint8Array(N * N), exp = new Uint8Array(N * N), fowF = new Float32Array(N * N); let fowT = 0;
 export const seen = (x, z) => vis[(x | 0) + (z | 0) * N] || !U.fowOn.value;
 function fog(dt) {
-  fowT -= dt; if (fowT <= 0) { fowT = .22; vis.fill(0); const mark = (x, z, r) => { const x0 = Math.max(0, x - r | 0), x1 = Math.min(N - 1, x + r | 0), z0 = Math.max(0, z - r | 0), z1 = Math.min(N - 1, z + r | 0), r2 = r * r; for (let j = z0; j <= z1; j++) for (let i = x0; i <= x1; i++) if ((i + .5 - x) ** 2 + (j + .5 - z) ** 2 < r2) vis[i + j * N] = exp[i + j * N] = 1; }; for (const u of G.units) if (u.team === 0 && !u.dead && !u.in) mark(u.x, u.z, UNITS[u.t].sight); for (const b of G.bld) if (b.team === 0) mark(b.x, b.z, b.done ? BUILD[b.t].sight + b.s / 2 : 3); }
+  fowT -= dt; if (fowT <= 0) { fowT = .22; vis.fill(0); const mark = (x, z, r) => { const x0 = Math.max(0, x - r | 0), x1 = Math.min(N - 1, x + r | 0), z0 = Math.max(0, z - r | 0), z1 = Math.min(N - 1, z + r | 0), r2 = r * r; for (let j = z0; j <= z1; j++) for (let i = x0; i <= x1; i++) if ((i + .5 - x) ** 2 + (j + .5 - z) ** 2 < r2) vis[i + j * N] = exp[i + j * N] = 1; }; for (const u of G.units) if (u.team === 0 && !u.dead && !u.in) mark(u.x, u.z, sightOf(u)); for (const b of G.bld) if (b.team === 0) mark(b.x, b.z, b.done ? BUILD[b.t].sight + b.s / 2 : 3); }
   const k = Math.min(1, dt * 4); for (let i = 0; i < N * N; i++) { const t = exp[i] ? 1 : 0; fowF[i] += (t - fowF[i]) * k; fowD[i * 4] = fowF[i] * 255; } fowTex.needsUpdate = true;
 }
 
