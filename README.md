@@ -21,3 +21,12 @@ Skapa en **Web Service** från det här repot.
 - `js/ui.js`, `js/main.js`: styrning, start och sparning
 - `js/sound.js`, `js/ljud.js`: ljudet och de inspelade ljuden (fri licens, CC0)
 - `server.js`: servern som skickar ut spelet, och som onlineläget byggs på senare
+
+## Spela med vänner
+
+Tryck på Spela med vänner, skapa ett rum och skicka länken. Upp till fyra spelare delas på blått och rött lag. Ett lag utan spelare styrs av datorn.
+
+- `online.js`: rummen på servern. Den håller takten och skickar ordrarna vidare
+- `js/online.js`: lobby och anslutning i spelet
+- `js/order.js`: alla order, och kontrollen att ingen styr någon annans folk
+- `js/mat.js`: matematik som blir exakt likadan i alla webbläsare
