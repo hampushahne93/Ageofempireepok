@@ -30,3 +30,10 @@ Tryck på Spela med vänner, skapa ett rum och skicka länken. Upp till fyra spe
 - `js/online.js`: lobby och anslutning i spelet
 - `js/order.js`: alla order, och kontrollen att ingen styr någon annans folk
 - `js/mat.js`: matematik som blir exakt likadan i alla webbläsare
+
+## Kartor
+
+Sex kartor med olika årstider: Gröna dalen, Körsbärsån, Oasen, Höstskogen, Frusna sjön och Norrskenet. Alla finns i normal, mellan och stor.
+
+- `js/maps.js`: namn, ljus och färger. Landskapen formas i `js/sim.js`
+- `js/post.js`: ambient occlusion, speglingar i vatten och is, samt snö, löv och blomblad i luften

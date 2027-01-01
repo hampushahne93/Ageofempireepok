@@ -46,7 +46,7 @@ export class AI {
     const send = (u, r) => {
       const pl = T.age > 3 && this.b.find(b => b.t === 'plant' && b.done && crewOf(b).length < 4); if (pl) { cmdGather([u], pl); return; }
       let n = null; if (r === 'food') { n = nearNode(home, 'berry', 15, u) || nearNode(home, 'deer', 17, u) || this.b.find(b => BUILD[b.t].work && b.done && !b.worker); if (!n) { r = 'wood'; } }
-      if (r === 'wood') { const l = this.b.filter(b => b.t === 'lager' && b.done).map(b => nearNode(b, 'tree', 9, u)).find(Boolean); n = l || nearNode(home, 'tree', 32, u); }
+      if (r === 'wood') { const l = this.b.filter(b => b.t === 'lager' && b.done).map(b => nearNode(b, 'tree', 9, u)).find(Boolean); n = l || nearNode(home, 'tree', N * .42, u); }
       const mn = this.b.find(b => b.t === 'mine' && b.done); if ((r === 'gold' || r === 'stone') && mn && crewOf(mn).length < 5) { cmdGather([u], mn); have[r]++; return; }
       if (r === 'gold' || r === 'stone') n = nearNode(home, r, 34, u) || nearNode(u, 'tree', 40, u); if (n) { cmdGather([u], n); have[r]++; }
     };
@@ -56,7 +56,7 @@ export class AI {
     if (pending < 2 + T.age) {
       const farms = this.b.filter(b => CROP[b.t]).length, crop = farms > 5 && T.age && this.count('orchard', 1) < 3 ? 'orchard' : ['farm', 'carrot', 'potato'][G.R() * 3 | 0], wantF = T.age === 0 ? Math.max(0, this.v.length - 11) : Math.min(16, Math.round(this.v.length * .42)), wildF = nearNode(home, 'berry', 15) || nearNode(home, 'deer', 17);
       const mines = r => { const n = nearNode(home, r, 34); return n && !this.b.some(b => (b.t === 'lager' || b.t === 'tc') && hyp(b.x - n.x, b.z - n.z) < 6) ? n : null; };
-      const wood = nearNode(home, 'tree', 34), wl = wood && !this.b.some(b => b.t === 'lager' && hyp(b.x - wood.x, b.z - wood.z) < 7) ? wood : null; let gn;
+      const wood = nearNode(home, 'tree', N * .42), wl = wood && !this.b.some(b => b.t === 'lager' && hyp(b.x - wood.x, b.z - wood.z) < 7) ? wood : null; let gn;
       if (T.cap - T.pop < 3 + T.age * 2 && T.cap < 170 && !this.b.some(b => b.t === 'house' && !b.done)) this.place('house', home, 5, 14, 1);
       else if (wl) this.place('lager', wl, 1.5, 4, 2);
       else if (!this.count('mill', 1)) { const n = nearNode(home, 'berry', 15) || home; this.place('mill', n, 2, 6, 1); }

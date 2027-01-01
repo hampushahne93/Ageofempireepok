@@ -1,0 +1,11 @@
+// Kartorna: namn, årstid, ljus och färger. Själva landskapet formas i sim.js
+export const SIZES = [{ n: 'Normal', N: 96 }, { n: 'Mellan', N: 128 }, { n: 'Stor', N: 160 }];
+// sol, himmel: [färg, styrka]. env: himlens färger i blanka ytor. mini: färger på lilla kartan
+export const MAPS = [
+  { k: 'sommar', n: 'Gröna dalen', s: 'Sommar', d: 'Sjöar, ängar och lagom mycket skog', sun: ['#ffe2b4', 3.3], sky: ['#b9d2f0', '#7d6a45', 1.35], exp: 1.12, env: [[.95, .86, .7], [.3, .52, .9], 1], mini: [104, 118, 58, 44, 92, 118, 44, 66, 32] },
+  { k: 'var', n: 'Körsbärsån', s: 'Vår', d: 'En å delar landet. Tre vadställen leder över', sun: ['#fff0d2', 3.25], sky: ['#c8dcf4', '#7f8450', 1.5], exp: 1.14, env: [[1, .9, .86], [.36, .6, .95], 1], tint: [.95, 1.24, .9], water: [[.2, .4, .36], [.03, .13, .17]], air: 'blad', airC: ['#ffd3e2', '#ffb7d0', '#fff2f6'], mini: [112, 142, 66, 58, 118, 140, 214, 140, 170] },
+  { k: 'oken', n: 'Oasen', s: 'Högsommar', d: 'Ont om träd, men gott om guld runt vattnet', sun: ['#ffe0a6', 3.8], sky: ['#cfe0f2', '#b98a52', 1.25], exp: 1.04, env: [[1, .88, .68], [.32, .56, .92], 1], sand: 1, water: [[.16, .5, .46], [.015, .17, .22]], air: 'damm', airC: ['#e8c890'], mini: [196, 158, 98, 40, 128, 138, 64, 104, 44] },
+  { k: 'host', n: 'Höstskogen', s: 'Höst', d: 'Tät skog med smala stigar och gläntor', sun: ['#ffcf8c', 3.3], sky: ['#c3cde0', '#7a5630', 1.3], exp: 1.1, env: [[1, .8, .58], [.38, .5, .78], 1], tint: [1.22, .98, .74], autumn: 1, water: [[.13, .2, .17], [.02, .05, .07]], air: 'blad', airC: ['#d8721e', '#e8ab2c', '#b8401c', '#c98a2e'], mini: [128, 112, 56, 46, 78, 98, 172, 88, 28] },
+  { k: 'vinter', n: 'Frusna sjön', s: 'Vinter', d: 'Gena över isen, men där går det inte att bygga', sun: ['#ffe9cf', 2.75], sky: ['#bcd3f2', '#8d98ab', 1.2], exp: 1, env: [[.95, .9, .86], [.5, .66, .92], .8], snow: 1, air: 'sno', airC: ['#ffffff'], mini: [214, 222, 232, 138, 176, 200, 58, 84, 70] },
+  { k: 'natt', n: 'Norrskenet', s: 'Vinternatt', d: 'Berg mellan byarna och trånga pass att försvara', sun: ['#a8bcff', 1.05], sky: ['#4b62a8', '#1d2746', .95], exp: 1.05, env: [[.16, .3, .36], [.03, .06, .17], .12], snow: 1, night: 1, air: 'sno', airC: ['#cfe0ff'], mini: [120, 138, 178, 76, 116, 156, 34, 58, 62] },
+];

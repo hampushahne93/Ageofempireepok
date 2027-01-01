@@ -1,6 +1,6 @@
 // Epoker: spelets regler. Ingen grafik här, så att allt går att provköra för sig.
-import { sin, cos, atan2, hyp } from './mat.js';
-export const N = 96;
+import { sin, cos, atan2, hyp } from './mat.js'; import { SIZES } from './maps.js';
+export let N = 96;
 export const RES = ['food', 'wood', 'gold', 'stone'];
 export const RESA = [...RES, 'power'];
 export const RES_NAME = { food: 'Mat', wood: 'Trä', gold: 'Guld', stone: 'Sten', power: 'Energi' };
@@ -111,7 +111,7 @@ export function makeNoise(seed) {
 const cl = (v, a, b) => v < a ? a : v > b ? b : v, ss = (a, b, v) => { v = cl((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
 
 // ---------- Karta ----------
-export const HN = N * 2 + 1;
+export let HN = N * 2 + 1;
 export function heightAt(x, z) {
   const H = G.H; x = cl(x * 2, 0, HN - 1.001); z = cl(z * 2, 0, HN - 1.001);
   const i = x | 0, j = z | 0, f = x - i, g = z - j, k = i + j * HN;
@@ -121,32 +121,34 @@ export const ti = (x, z) => (x | 0) + (z | 0) * N;
 export const free = (x, z) => x >= 1 && z >= 1 && x < N - 1 && z < N - 1 && pass(G.block[(x | 0) + (z | 0) * N]);
 const pass = v => !v || v === 5 + PT;
 
-export function newGame({ seed = 1, diff = 1, onEvent = null } = {}) {
+export function newGame({ seed = 1, diff = 1, onEvent = null, map = 0, size = 0 } = {}) {
   for (let tries = 0; ; tries++) {
-    gen(seed + tries * 101);
+    gen(seed + tries * 101, false, map, size);
     const a = G.bases[0], b = G.bases[1], p = findPath(a.x + 3.5, a.z + 3.5, { x0: b.x - 2, z0: b.z - 2, x1: b.x + 2, z1: b.z + 2 });
     if (p && p.ok || tries > 20) break;
   }
   G.onEvent = onEvent; G.diff = diff;
   return G;
 }
-function gen(seed, bare) {
+function gen(seed, bare, map = 0, size = 0) {
+  setN(SIZES[size].N); const old = !map && !size;
   const R = rng(seed * 7919 + 13), nz = makeNoise(seed + 5);
   G = {
-    seed, gone: [], t: 0, id: 1, R, units: [], bld: [], nodes: [], proj: [], byId: new Map(), H: new Float32Array(HN * HN), block: new Uint8Array(N * N), nodeAt: new Array(N * N).fill(null),
+    seed, map, size, soft: new Uint8Array(N * N), gone: [], t: 0, id: 1, R, units: [], bld: [], nodes: [], proj: [], byId: new Map(), H: new Float32Array(HN * HN), block: new Uint8Array(N * N), nodeAt: new Array(N * N).fill(null),
     teams: [0, 1].map(i => ({ i, age: 0, res: { food: 200, wood: 200, gold: 100, stone: 100, power: 0 }, pop: 0, cap: 0, kills: 0, lost: 0, got: 0, bonus: 1, tech: {}, price: { food: 100, wood: 100, stone: 130 } })), over: null, version: 0, kn: [new Uint8Array(N * N), new Uint8Array(N * N)], knT: 0,
   };
-  const flip = R() < .5; const c1 = { x: 19, z: 75 }, c2 = { x: 77, z: 21 }; G.bases = flip ? [c2, c1] : [c1, c2];
+  const flip = R() < .5; const c1 = { x: 19, z: N - 21 }, c2 = { x: N - 19, z: 21 }; G.bases = flip ? [c2, c1] : [c1, c2];
   const db = (x, z) => Math.min(...G.bases.map(b => hyp(x - b.x, z - b.z)));
+  const F = map && land(map, nz, db);
   for (let j = 0; j < HN; j++) for (let i = 0; i < HN; i++) {
-    const x = i / 2, z = j / 2, d = db(x, z), away = ss(11, 21, d);
+    const x = i / 2, z = j / 2; if (map) { G.H[i + j * HN] = F(x, z)[0]; continue; } const d = db(x, z), away = ss(11, 21, d);
     let h = .45 + (sq(nz(x * .045, z * .045, 3)) * 5.2 - .5) * away + nz(x * .22, z * .22, 2) * .22;
     const lake = nz(x * .052 + 40, z * .052 + 40, 2), edge = Math.min(x, z, N - x, N - z);
     const w = ss(.335, .24, lake) * ss(14, 21, d) * ss(2, 7, edge);
     h = Math.max(h, .3); h = h * (1 - w) + (-1.3) * w; G.H[i + j * HN] = h;
   }
-  for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) if (heightAt(x + .5, z + .5) < .1) G.block[x + z * N] = 1;
-  const put = (k, x, z) => { x |= 0; z |= 0; if (x < 1 || z < 1 || x > N - 2 || z > N - 2) return null; const i = x + z * N; if (G.block[i] || G.nodeAt[i]) return null; const n = { id: G.id++, k, x: x + .5, z: z + .5, n: NODE[k].n, max: NODE[k].n, users: 0, v: R(), rot: R() * 6.28, sc: .85 + R() * .4 }; if (k !== 'deer') { G.block[i] = 2; G.nodeAt[i] = n; } G.nodes.push(n); G.byId.set(n.id, n); return n; };
+  for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) { if (F) { const q = F(x + .5, z + .5); if (q[2] > .42) { G.block[x + z * N] = 4; continue; } if (q[1] > .5) { G.soft[x + z * N] = 1; continue; } } if (heightAt(x + .5, z + .5) < .1) G.block[x + z * N] = 1; }
+  const put = (k, x, z) => { x |= 0; z |= 0; if (x < 1 || z < 1 || x > N - 2 || z > N - 2) return null; const i = x + z * N; if (G.block[i] || G.nodeAt[i] || G.soft[i]) return null; const n = { id: G.id++, k, x: x + .5, z: z + .5, n: NODE[k].n, max: NODE[k].n, users: 0, v: R(), rot: R() * 6.28, sc: .85 + R() * .4 }; if (k !== 'deer') { G.block[i] = 2; G.nodeAt[i] = n; } G.nodes.push(n); G.byId.set(n.id, n); return n; };
   const clump = (k, cx, cz, num) => { let m = 0; for (let r = 0; r < 60 && m < num; r++) { const a = R() * 6.28, d = Math.sqrt(R()) * (1 + Math.sqrt(num) * .62); if (put(k, cx + cos(a) * d, cz + sin(a) * d)) m++; } };
   // Samma saker runt båda byarna så att det blir rättvist
   const a0 = R() * 6.28;
@@ -155,12 +157,14 @@ function gen(seed, bare) {
     clump('berry', ...P(0, 7.5), 7); clump('gold', ...P(1.2, 10), 5); clump('stone', ...P(2.2, 11.5), 4); clump('deer', ...P(3.3, 11), 4); clump('gold', ...P(5.4, 19), 5);
     for (const [a, d] of [[4.1, 12], [4.7, 13.5], [2.8, 15.5], [.55, 14.5]]) clump('tree', ...P(a, d), 26);
   });
+  if (old) {
   const cx = N / 2; clump('gold', cx + R() * 14 - 7, cx + R() * 14 - 7, 7); clump('stone', cx + R() * 20 - 10, cx + R() * 20 - 10, 6);
   clump('gold', 16 + R() * 6, 18 + R() * 6, 5); clump('gold', N - 16 - R() * 6, N - 18 - R() * 6, 5); clump('deer', 26, 26, 4); clump('deer', N - 26, N - 26, 4); clump('berry', 14, 32, 6); clump('berry', N - 14, N - 32, 6);
   for (let z = 1; z < N - 1; z++) for (let x = 1; x < N - 1; x++) {
     const f = nz(x * .075 + 90, z * .075 + 90, 3), e = Math.min(x, z, N - 1 - x, N - 1 - z), d = db(x, z);
     if (d > 15 && (f > .575 && R() < .82 || e < 3 && R() < .75) || d > 13 && R() < .006) put('tree', x, z);
   }
+  } else wild({ map, R, nz, db, put, clump, F });
   G.bases.forEach((b, t) => {
     // Rensa marken där byhallen ska stå
     for (const n of G.nodes) if (hyp(n.x - b.x, n.z - b.z) < 4.2) killNode(n, true);
@@ -172,24 +176,59 @@ function gen(seed, bare) {
   });
   recount(); if (!bare) look();
 }
+// ---------- Landskapen ----------
+// Mittlinjen mellan byarna. al = längs vägen mellan dem, ac = tvärs över
+const axis = (x, z) => [(x - z) * .7071067811865476, (x + z - N) * .7071067811865476];
+const bendy = (nz, c, k) => (nz(c * .035 + 200, 3.3, 2) - nz(-c * .035 + 200, 3.3, 2)) * k;
+// Ger [höjd, mjuk mark (is eller vadställe), klippa] för varje plats
+function land(map, nz, db) {
+  const C = N / 2;
+  return (x, z) => {
+    const d = db(x, z), away = ss(11, 21, d), edge = Math.min(x, z, N - x, N - z), [al, ac] = axis(x, z), fine = nz(x * .22, z * .22, 2) * .22, low = nz(x * .045, z * .045, 3); let h = Math.max(.3, .45 + (sq(low) * 4.4 - .45) * away + fine), soft = 0, rock = 0;
+    if (map === 1) { const q = Math.abs(al - bendy(nz, ac, 46)), w = ss(5.4, 3.1, q); let f = 0; for (const p of [0, -.36 * N, .36 * N]) f = Math.max(f, ss(4.6, 2.9, Math.abs(ac - p))); h = h * (1 - w) + (f * -.07 + (1 - f) * -1.25) * w; if (f > .5 && w > .3) soft = 1; }
+    else if (map === 2) { h = Math.max(.34, .5 + (sq(nz(x * .05, z * .028, 2)) * 3.4 - .5) * away + fine * .6); const q = hyp(x - C, z - C) + (nz(x * .09 + 60, z * .09 + 60, 2) - .5) * 9, r = .1 * N, w = ss(r + 1.8, r - 2.2, q); h = h * (1 - w) + -1.25 * w; rock = ss(.635, .675, nz(x * .07 + 70, z * .07 + 70, 2)) * ss(19, 24, d) * ss(r + 9, r + 13, q) * ss(1, 4, edge); h += rock * 1.5; }
+    else if (map === 3) { const lake = nz(x * .06 + 40, z * .06 + 40, 2), w = ss(.3, .22, lake) * ss(15, 21, d) * ss(2, 7, edge); h = h * (1 - w) + -1.2 * w; }
+    else if (map === 4) { const q = hyp(x - C, z - C), w = Math.max(ss(.225 * N, .185 * N, q + (nz(x * .07 + 30, z * .07 + 30, 2) - .5) * 15) * ss(4.4, 6.4, q), ss(.335, .27, nz(x * .055 + 40, z * .055 + 40, 2)) * ss(15, 22, d) * ss(2, 7, edge)); h = h * (1 - w) + .04 * w; if (w > .55) soft = 1; }
+    else if (map === 5) { const q = Math.abs(al - bendy(nz, ac, 40)) + (nz(x * .16 + 15, z * .16 + 15, 2) - .5) * 3.4; let f = 0; for (const p of [0, -.38 * N, .38 * N]) f = Math.max(f, ss(4.4, 2.9, Math.abs(ac - p))); const pond = ss(.3, .25, nz(x * .06 + 40, z * .06 + 40, 2)) * ss(15, 22, d) * ss(2, 7, edge); rock = Math.max(ss(6.6, 4.2, q) * (1 - f), ss(.665, .7, nz(x * .075 + 70, z * .075 + 70, 2)) * ss(20, 25, d) * ss(5, 9, Math.abs(ac)) * (1 - f)); h += rock * 1.7; const w = pond * (1 - Math.min(1, rock * 3)); h = h * (1 - w) + .04 * w; if (w > .55) soft = 1; }
+    return [h, soft, rock];
+  };
+}
+// Skog och fyndigheter utanför byarna. Allt viktigt läggs parvis, lika långt från båda byarna
+function wild({ map, R, nz, db, put, clump, F }) {
+  const C = N / 2, A = N * N / 9216, pair = (k, n, lo = 21, hi = 999, ok = null) => { for (let t = 0; t < 60; t++) { const x = 4 + R() * (N - 8), z = 4 + R() * (N - 8), d = db(x, z); if (d < lo || d > hi || ok && !ok(x, z) || G.block[ti(x, z)] || G.soft[ti(x, z)] || G.block[ti(N - x, N - z)] || G.soft[ti(N - x, N - z)]) continue; clump(k, x, z, n); clump(k, N - x, N - z, n); return; } };
+  const ring = (k, n, r) => { const a = R() * 6.28; for (const s of [0, Math.PI]) clump(k, C + cos(a + s) * r, C + sin(a + s) * r, n); };
+  if (map === 2) { for (let i = 0; i < 3; i++) ring('gold', 6, .1 * N + 4); ring('stone', 5, .1 * N + 5); } else if (map === 4) { clump('gold', C, C, 8); clump('stone', C + 1, C + 1, 4); } else if (map === 5) { ring('gold', 6, 9); ring('stone', 5, 12); } else { clump('gold', C + R() * 8 - 4, C + R() * 8 - 4, 7); ring('stone', 5, 9); }
+  const m = Math.max(1, Math.round(A * 1.2)); for (let i = 0; i < m + 1; i++) pair('gold', 5); for (let i = 0; i < m; i++) { pair('stone', 5); pair('deer', 4); pair('berry', 6); }
+  if (map === 2) for (let i = 0; i < 4 * A; i++) pair('tree', 16, 17, 44); if (map === 1) for (let i = 0; i < 2 * A; i++) pair('tree', 18, 17, 40);
+  const lane = (x, z) => { const [al, ac] = axis(x, z), wob = (nz(al * .07 + 300, 7.7, 2) - .5) * 9, b = .3 * N * Math.max(0, 1 - sq(al / (.52 * N))); return Math.min(Math.abs(ac - wob), Math.abs(ac - b - wob * .6), Math.abs(ac + b - wob * .6)); };
+  const thr = [.575, .605, .68, .415, .56, .555][map], dens = [.82, .72, .55, .8, .78, .78][map], rare = [.006, .012, .005, .01, .009, .012][map], rim = map === 2 ? .3 : .75;
+  for (let z = 1; z < N - 1; z++) for (let x = 1; x < N - 1; x++) {
+    const f = nz(x * .075 + 90, z * .075 + 90, 3), e = Math.min(x, z, N - 1 - x, N - 1 - z), d = db(x, z); if (d <= 13) continue;
+    if (map === 3) { const l = lane(x, z), q = hyp(x - C, z - C); if (e > 2 && (l < 2.6 + f * 1.4 || q < 7 || hyp(Math.abs(x - z) * .7071, Math.abs(Math.abs(x + z - N) * .7071 - .3 * N)) < 6.5)) continue; }
+    if (map === 2) { const q = hyp(x - C, z - C); if (q < .1 * N + 7 && R() < .17) { put('tree', x, z); continue; } }
+    if (map === 1) { const [al, ac] = axis(x, z), q = Math.abs(al - bendy(nz, ac, 46)); if (q > 5.6 && q < 9 && R() < .13) { put('tree', x, z); continue; } }
+    if (map === 5) { const q = F(x + .5, z + .5)[2]; if (q > .02 && q < .42 && R() < .3) { put('tree', x, z); continue; } }
+    if (d > 15 && (f > thr && R() < dens || e < 3 && R() < rim) || R() < rare) put('tree', x, z);
+  }
+}
 function killNode(n, quiet) { n.dead = 1; if (!quiet) G.gone.push(n.id); n.n = 0; const i = ti(n.x, n.z); if (G.nodeAt[i] === n) { G.nodeAt[i] = null; G.block[i] = 0; } G.byId.delete(n.id); if (!quiet) ev('nodeGone', n); }
 
 // ---------- Spara och ladda ----------
 export const SAVE_V = 1;
-export function save() { const { seed, t, id, teams, gone, diff } = G; return { v: SAVE_V, seed, t, id, teams, gone, diff, units: G.units.filter(u => !u.dead).map(u => ({ ...u, path: null })), bld: G.bld, nodes: G.nodes.filter(n => !n.dead && (n.n < n.max || n.down)).map(n => [n.id, n.n, n.down || 0]) }; }
+export function save() { const { seed, map, size, t, id, teams, gone, diff } = G; return { v: SAVE_V, seed, map, size, t, id, teams, gone, diff, units: G.units.filter(u => !u.dead).map(u => ({ ...u, path: null })), bld: G.bld, nodes: G.nodes.filter(n => !n.dead && (n.n < n.max || n.down)).map(n => [n.id, n.n, n.down || 0]) }; }
 export function load(d, onEvent) {
-  gen(d.seed, true); const gone = new Set(d.gone); for (const n of G.nodes) if (gone.has(n.id)) killNode(n, true); G.nodes = G.nodes.filter(n => !n.dead); for (const [i, n, w] of d.nodes) { const q = G.byId.get(i); if (q) { q.n = n; q.down = w; } }
+  gen(d.seed, true, d.map || 0, d.size || 0); const gone = new Set(d.gone); for (const n of G.nodes) if (gone.has(n.id)) killNode(n, true); G.nodes = G.nodes.filter(n => !n.dead); for (const [i, n, w] of d.nodes) { const q = G.byId.get(i); if (q) { q.n = n; q.down = w; } }
   Object.assign(G, { t: d.t, id: d.id, teams: d.teams, gone: d.gone, diff: d.diff, units: d.units, bld: d.bld, R: rng(d.seed + d.t | 0), onEvent });
   for (const b of G.bld) { G.byId.set(b.id, b); if (!BUILD[b.t].walk) for (let j = b.z0; j < b.z0 + b.s; j++) for (let i = b.x0; i < b.x0 + b.s; i++) G.block[i + j * N] = b.t === 'gate' ? 5 + b.team : 3; } for (const T of G.teams) { T.res.power ||= 0; T.tech ||= {}; T.price ||= { food: 100, wood: 100, stone: 130 }; } for (const u of G.units) { G.byId.set(u.id, u); u.repath = 0; if (u.o.counted) { const n = G.byId.get(u.o.n); if (n && !n.b) n.users++; } } recount(); look(); G.version++; return G;
 }
 // Hela läget, exakt, så att en annan spelare kan ta vid på samma ställe
 const pk = a => { let s = ''; for (let i = 0; i < a.length; i += 8) { let b = 0; for (let j = 0; j < 8; j++) b |= (a[i + j] ? 1 : 0) << j; s += (b + 256).toString(16).slice(1); } return s; }, upk = (s, a) => { for (let i = 0; i < a.length; i++) a[i] = parseInt(s.substr((i >> 3) * 2, 2), 16) >> (i & 7) & 1; };
 export function snap() {
-  const { seed, t, id, teams, gone, diff, proj, over, knT } = G;
-  return JSON.stringify({ v: SAVE_V, seed, t, id, teams, gone, diff, proj, over, knT, r: G.R.get(), ver: G.version, pt: PT, kn: G.kn.map(pk), bld: G.bld, units: G.units.map(u => u.path ? { ...u, path: null, pp: [u.path.ok ? 1 : 0, u.path] } : u), nodes: G.nodes.filter(n => n.n < n.max || n.down || n.users).map(n => [n.id, n.n, n.down || 0, n.users]) });
+  const { seed, map, size, t, id, teams, gone, diff, proj, over, knT } = G;
+  return JSON.stringify({ v: SAVE_V, seed, map, size, t, id, teams, gone, diff, proj, over, knT, r: G.R.get(), ver: G.version, pt: PT, kn: G.kn.map(pk), bld: G.bld, units: G.units.map(u => u.path ? { ...u, path: null, pp: [u.path.ok ? 1 : 0, u.path] } : u), nodes: G.nodes.filter(n => n.n < n.max || n.down || n.users).map(n => [n.id, n.n, n.down || 0, n.users]) });
 }
 export function unsnap(str, onEvent) {
-  const d = JSON.parse(str); gen(d.seed, true); const gone = new Set(d.gone); for (const n of G.nodes) if (gone.has(n.id)) killNode(n, true); G.nodes = G.nodes.filter(n => !n.dead); for (const [i, n, w, k] of d.nodes) { const q = G.byId.get(i); if (q) { q.n = n; if (w) q.down = w; q.users = k; } }
+  const d = JSON.parse(str); gen(d.seed, true, d.map || 0, d.size || 0); const gone = new Set(d.gone); for (const n of G.nodes) if (gone.has(n.id)) killNode(n, true); G.nodes = G.nodes.filter(n => !n.dead); for (const [i, n, w, k] of d.nodes) { const q = G.byId.get(i); if (q) { q.n = n; if (w) q.down = w; q.users = k; } }
   Object.assign(G, { t: d.t, id: d.id, teams: d.teams, gone: d.gone, diff: d.diff, units: d.units, bld: d.bld, proj: d.proj, over: d.over, knT: d.knT, onEvent }); G.R.set(d.r); d.kn.forEach((s, i) => upk(s, G.kn[i]));
   for (const b of G.bld) { G.byId.set(b.id, b); if (!BUILD[b.t].walk) for (let j = b.z0; j < b.z0 + b.s; j++) for (let i = b.x0; i < b.x0 + b.s; i++) G.block[i + j * N] = b.t === 'gate' ? 5 + b.team : 3; }
   for (const u of G.units) { if (u.pp) { u.path = u.pp[1]; u.path.ok = !!u.pp[0]; delete u.pp; } if (!u.dead) G.byId.set(u.id, u); } PT = d.pt; G.version = d.ver; return G;
@@ -199,12 +238,13 @@ export function hash() { let h = 2166136261; const f = new Float64Array(1), w = 
 
 
 // ---------- Vägval (A*) ----------
-const gS = new Float32Array(N * N), from = new Int32Array(N * N), seen = new Int32Array(N * N), done = new Int32Array(N * N); let stamp = 0;
-const hk = new Float32Array(N * N * 4), hv = new Int32Array(N * N * 4); let hn = 0;
+let gS, from, seen, done, stamp = 0, hk, hv, hn = 0, rm, rq;
+// Byt storlek på världen
+function setN(n) { if (n === N && gS) return; N = n; HN = N * 2 + 1; const q = N * N; gS = new Float32Array(q); from = new Int32Array(q); seen = new Int32Array(q); done = new Int32Array(q); hk = new Float32Array(q * 4); hv = new Int32Array(q * 4); rm = new Uint8Array(q); rq = new Int32Array(q); stamp = 0; }
 function hpush(k, v) { let i = hn++; while (i) { const p = i - 1 >> 1; if (hk[p] <= k) break; hk[i] = hk[p]; hv[i] = hv[p]; i = p; } hk[i] = k; hv[i] = v; }
 function hpop() { const r = hv[0], k = hk[--hn], v = hv[hn]; let i = 0; for (; ;) { let c = 2 * i + 1; if (c >= hn) break; if (c + 1 < hn && hk[c + 1] < hk[c]) c++; if (hk[c] >= k) break; hk[i] = hk[c]; hv[i] = hv[c]; i = c; } hk[i] = k; hv[i] = v; return r; }
 const DX = [1, -1, 0, 0, 1, 1, -1, -1], DZ = [0, 0, 1, -1, 1, -1, 1, -1];
-export function findPath(sx, sz, goal, cap = 5200, ghost = false) {
+export function findPath(sx, sz, goal, cap = 0, ghost = false) { cap = Math.round((cap || 5200) * N * N / 9216);
   stamp++; hn = 0; const B = G.block, s = ti(cl(sx, 1, N - 2), cl(sz, 1, N - 2));
   const hf = i => { const x = i % N + .5, z = (i / N | 0) + .5, dx = Math.max(goal.x0 - x, 0, x - goal.x1), dz = Math.max(goal.z0 - z, 0, z - goal.z1); return Math.max(dx, dz) + .414 * Math.min(dx, dz); };
   gS[s] = 0; from[s] = -1; seen[s] = stamp; let best = s, bh = hf(s); hpush(bh, s); let it = 0, ok = false;
@@ -215,7 +255,7 @@ export function findPath(sx, sz, goal, cap = 5200, ghost = false) {
     const x = c % N, z = c / N | 0, cb = !pass(B[c]);
     for (let d = 0; d < 8; d++) {
       const nx = x + DX[d], nz = z + DZ[d]; if (nx < 1 || nz < 1 || nx > N - 2 || nz > N - 2) continue;
-      const n = nx + nz * N; const bn = !pass(B[n]); if (bn && !cb && !(ghost && B[n] === 2) || B[n] === 1 || done[n] === stamp) continue;
+      const n = nx + nz * N; const bn = !pass(B[n]); if (bn && !cb && !(ghost && B[n] === 2) || B[n] === 1 || B[n] === 4 || done[n] === stamp) continue;
       if (d > 3 && !ghost && (!pass(B[x + nz * N]) || !pass(B[nx + z * N]))) continue;
       const g = gS[c] + (d > 3 ? 1.414 : 1) + (bn ? 4 : 0); if (seen[n] === stamp && g >= gS[n]) continue;
       seen[n] = stamp; gS[n] = g; from[n] = c; hpush(g + hf(n) * 1.03, n);
@@ -236,7 +276,7 @@ export function addUnit(t, team, x, z) {
 }
 export function canPlace(t, x, z, team) {
   const s = BUILD[t].s; if (x < 2 || z < 2 || x + s > N - 2 || z + s > N - 2) return false; let lo = 9, hi = -9;
-  for (let j = z; j < z + s; j++) for (let i = x; i < x + s; i++) { const b = G.block[i + j * N]; if (b) return false; const h = heightAt(i + .5, j + .5); lo = Math.min(lo, h); hi = Math.max(hi, h); }
+  for (let j = z; j < z + s; j++) for (let i = x; i < x + s; i++) { const b = G.block[i + j * N]; if (b || G.soft[i + j * N]) return false; const h = heightAt(i + .5, j + .5); lo = Math.min(lo, h); hi = Math.max(hi, h); }
   if (hi - lo > 1.1) return false;
   for (const b of G.bld) { const g = 0; if (x < b.x0 + b.s + g && x + s + g > b.x0 && z < b.z0 + b.s + g && z + s + g > b.z0) return false; }
   for (const n of G.nodes) if (n.k === 'deer' && n.x > x && n.x < x + s && n.z > z && n.z < z + s) return false;
@@ -334,7 +374,6 @@ export function findJob(u, r) {
 function nearDropDist(p, team, r) { let m = 60; for (const b of G.bld) if (b.team === team && b.done && BUILD[b.t].drop?.includes(r)) m = Math.min(m, hyp(b.x - p.x, b.z - p.z)); return m; }
 export function cmdJob(us, r) { let n = 0, first = null; for (const u of us) if (u.t === 'vill') { if (u.in) leave(u); const m = findJob(u, r); if (m) { cmdGather([u], m); first ||= m; n++; } } return n ? first : null; }
 export function cmdExplore(us) { for (const u of us) if (!UNITS[u.t].siege) setOrder(u, { k: 'explore', bad: [] }); }
-const rm = new Uint8Array(N * N), rq = new Int32Array(N * N);
 // Alla rutor som går att nå härifrån. Med wood får man tränga sig genom träd och buskar
 function reach(u, wood) { rm.fill(0); PT = u.team; const B = G.block; let a = 0, b = 0; const s = ti(cl(u.x, 1, N - 2), cl(u.z, 1, N - 2)); rm[s] = 1; rq[b++] = s; while (a < b) { const c = rq[a++], x = c % N, z = c / N | 0; for (let d = 0; d < 4; d++) { const nx = x + DX[d], nz = z + DZ[d]; if (nx < 1 || nz < 1 || nx > N - 2 || nz > N - 2) continue; const n = nx + nz * N; if (rm[n] || !pass(B[n]) && !(wood && B[n] === 2)) continue; rm[n] = 1; rq[b++] = n; } } return rm; }
 function explore(u, dt) {
@@ -342,7 +381,7 @@ function explore(u, dt) {
   o.chk = (o.chk || 0) - dt; if (o.x !== undefined && o.chk <= 0) { o.chk = .5; if (isKnown(o.x, o.z, u.team)) { o.x = undefined; u.path = null; } }
   if (o.x === undefined) {
     if (o.wait > G.t) { u.anim = 'idle'; return; } const others = G.units.filter(q => q !== u && !q.dead && q.team === u.team && q.o.k === 'explore' && q.o.x !== undefined); let bs = 1e9, bx, bz, left = 0; const air = UNITS[u.t].air;
-    for (let W = 0; W < 2 && bx === undefined; W++) { const ok = air ? null : reach(u, W); left = 0; o.gt = 0; for (let z = 3; z < N - 3; z++) for (let x = 3; x < N - 3; x++) { if (G.kn[u.team][x + z * N] || G.block[x + z * N] === 1 && !air) continue; left++; if (ok && !ok[x + z * N]) continue; if ((x * 7 + z * 13 + (G.t | 0)) % 3) continue; if (o.bad.some(q => Math.abs(q[0] - x) < 4 && Math.abs(q[1] - z) < 4)) continue; let s = hyp(x - u.x, z - u.z); for (const q of others) if (hyp(q.o.x - x, q.o.z - z) < 16) s += 25; if (s < bs) { bs = s; bx = x; bz = z; } } if (air) break; }
+    for (let W = 0; W < 2 && bx === undefined; W++) { const ok = air ? null : reach(u, W); left = 0; o.gt = 0; for (let z = 3; z < N - 3; z++) for (let x = 3; x < N - 3; x++) { if (G.kn[u.team][x + z * N] || (G.block[x + z * N] === 1 || G.block[x + z * N] === 4) && !air) continue; left++; if (ok && !ok[x + z * N]) continue; if ((x * 7 + z * 13 + (G.t | 0)) % 3) continue; if (o.bad.some(q => Math.abs(q[0] - x) < 4 && Math.abs(q[1] - z) < 4)) continue; let s = hyp(x - u.x, z - u.z); for (const q of others) if (hyp(q.o.x - x, q.o.z - z) < 16) s += 25; if (s < bs) { bs = s; bx = x; bz = z; } } if (air) break; }
     if (bx === undefined) { if (left > 40 && o.bad.length && !o.again) { o.again = 1; o.bad = []; o.wait = G.t + 1; return; } u.o = { k: 'idle' }; u.hx = u.x; u.hz = u.z; ev(left > 400 ? 'sealed' : 'explored', u); return; }
     o.x = bx + .5; o.z = bz + .5; u.path = null; u.repath = 0;
   }
@@ -394,7 +433,7 @@ function follow(u, dt, goal) {
     u.path = findPath(u.x, u.z, goal); u.pi = 0;
     // Instängd mellan buskar och träd: kliv igenom i stället för att stå kvar
     if (!u.path.ok && u.path.length < 2 && u.o.k !== 'move' && u.o.k !== 'amove' && u.o.k !== 'explore') { const p = findPath(u.x, u.z, goal, 5200, true); if (p.ok) { u.path = p; u.ghost = G.t + 6; } } // Skogen spärrar vägen helt: tränga sig igenom
-    else if (!u.path.ok && !u.o.gt && (u.o.k === 'move' || u.o.k === 'amove' || u.o.k === 'explore') && G.block[ti(goal.x0, goal.z0)] !== 1) { u.o.gt = 1; const p = findPath(u.x, u.z, goal, 9000, true); if (p.ok) { u.path = p; u.ghost = G.t + 60; } }
+    else if (!u.path.ok && !u.o.gt && (u.o.k === 'move' || u.o.k === 'amove' || u.o.k === 'explore') && G.block[ti(goal.x0, goal.z0)] !== 1 && G.block[ti(goal.x0, goal.z0)] !== 4) { u.o.gt = 1; const p = findPath(u.x, u.z, goal, 9000, true); if (p.ok) { u.path = p; u.ghost = G.t + 60; } }
     u.repath = G.t + .5; if (!u.path.length) { u.path = null; u.repath = G.t + 1; return u.o.k === 'move' || u.o.k === 'amove' || u.o.k === 'explore'; }
   }
   if (u.path.ok === false && u.pi === 0 && UNITS[u.t].mil && (u.o.k === 'amove' || u.o.k === 'attack')) { const l = u.path.at(-1) || [u.x, u.z]; let w = null, wd = 3; for (const b of G.bld) if (b.team !== u.team && BUILD[b.t].wall) { const d = hyp(b.x - l[0], b.z - l[1]); if (d < wd) { wd = d; w = b; } } if (w && u.o.e !== w.id) { u.o = { k: 'attack', e: w.id, man: 1, then: u.o.k === 'amove' ? u.o : u.o.then || { k: 'amove', x: goal.x0, z: goal.z0 } }; u.path = null; u.repath = 0; return false; } }
