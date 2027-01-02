@@ -24,7 +24,7 @@ Skapa en **Web Service** från det här repot.
 
 ## Snabbkommandon
 
-Tryck F1 i spelet för hela listan. Varje kort visar sin tangent när man spelar med mus och tangentbord. Några av dem: H byhallen, Q bybo, punkt nästa lediga bybo, Ctrl och en siffra sparar en grupp och siffran väljer den. Tangenterna står i `js/keys.js`.
+Tryck F1 i spelet för hela listan. Varje kort visar sin tangent när man spelar med mus och tangentbord. Några av dem: H byhallen, Q bybo, punkt nästa lediga bybo, Ctrl och en siffra sparar en grupp och siffran väljer den. I listan går det att klicka på en tangent och byta den, och det finns ett färdigt läge som ligger nära Age of Empires. Valet sparas i webbläsaren. Tangenterna står i `js/keys.js`.
 
 ## Familjer
 
