@@ -38,7 +38,7 @@ export class AI {
     const pending = this.b.filter(b => !b.done).length;
     // Bybor
     const wantAge = T.age < LAST_AGE && this.v.length >= vMax * .8 && !ageBlock(me);
-    if (tc) { if (wantAge && afford(me, AGES[T.age + 1].cost) && tc.q.length < 2) cmdTrain(tc, 'age'); else if (this.v.length + tc.q.length < vMax && tc.q.length < 2) cmdTrain(tc, 'vill'); }
+    if (tc) { if (wantAge && afford(me, AGES[T.age + 1].cost) && tc.q.length < 2) cmdTrain(tc, 'age'); else { const w = this.u.filter(u => u.t === 'kvinna').length; if (this.D.tick < 2 && !wantAge && this.v.length > 11 && w * 4 < this.v.length && w < 4 + T.age && !tc.q.length) cmdTrain(tc, 'kvinna'); else if (this.v.length + tc.q.length < vMax && tc.q.length < 2) cmdTrain(tc, 'vill'); } }
     // Vem gör vad?
     const share = T.age === 0 ? { food: .52, wood: .38, gold: .1, stone: 0 } : T.age === 1 ? { food: .45, wood: .27, gold: .19, stone: .09 } : { food: .38, wood: .24, gold: .28, stone: .1 };
     const have = { food: 0, wood: 0, gold: 0, stone: 0 }; for (const u of this.v) if (u.o.k === 'gather' || u.o.k === 'drop') if (u.cr in have) have[u.cr]++;

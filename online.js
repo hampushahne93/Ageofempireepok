@@ -66,14 +66,15 @@ function open(ws) {
   ws.onmsg = m => {
     const now = Date.now(); if (now - fT > 1000) { fT = now; fast = 0; } if (++fast > 120) return ws.close();
     if (!r) {
-      if (m.k === 'ny') { if (rooms.size >= MAX_ROOMS) return ws.send({ k: 'fel', t: 'Det är fullt just nu, försök igen om en stund' }); const q = make(newCode()); return sit(q, seat(q, m, 0)); }
+      if (m.k === 'ny') { if (rooms.size >= MAX_ROOMS) return ws.send({ k: 'fel', t: 'Det är fullt just nu, försök igen om en stund' }); const q = make(newCode()); q.b = num(m.b, 0, 1e6); return sit(q, seat(q, m, 0)); }
       if (m.k === 'in') {
         if (++tries > 15) return ws.close(); const q = rooms.get(String(m.code || '').toUpperCase()); if (!q) return ws.send({ k: 'fel', t: 'Rummet finns inte. Kolla koden', borta: 1 });
+        if (!on(q).length) q.b = num(m.b, 0, 1e6); else if (q.b !== num(m.b, 0, 1e6)) return ws.send({ k: 'fel', t: 'Spelet har uppdaterats. Alla i rummet behöver ladda om sidan' });
         let p = q.pl.find(p => p.id && p.id === m.id) || q.play && (q.pl.find(p => !p.ws && p.n === name(m.n)) || q.pl.find(p => !p.ws)); if (p) { p.id = String(m.id || '').slice(0, 40); if (!p.ws) p.n = name(m.n); } else { if (q.pl.length >= MAX_IN) return ws.send({ k: 'fel', t: 'Rummet är fullt' }); p = seat(q, m, less(q)); }
         sit(q, p); all(q, { k: 'sag', t: p.n + ' är med', not: q.pl.indexOf(p) }); if (q.play) { if (on(q).length === 1) state(q, p); else { q.want.add(p); if (now - q.asked > 1500) ask(q); } wait(q); } return;
       }
       // Servern har startat om: en spelare har kvar matchen och lägger tillbaka den
-      if (m.k === 'vack') { const code = String(m.code || ''); if (!/^[A-Z]{5}$/.test(code) || rooms.has(code) || rooms.size >= MAX_ROOMS || typeof m.d !== 'string' || !Array.isArray(m.pl)) return ws.send({ k: 'fel', t: 'Försök igen', igen: 1 }); const q = make(code); q.play = true; q.seed = m.seed | 0; q.map = num(m.map, 0, 5); q.size = num(m.size, 0, 2); q.diff = num(m.diff, 0, 2); q.nt = num(m.nt, 2, 4); q.ai = lag(q).filter(t => (m.ai || []).includes(t)); q.n = num(m.cur, 0, 1e9); q.base = { n: q.n, d: m.d, ai: m.as || null }; q.snapT = now; for (const x of m.pl.slice(0, MAX_IN)) q.pl.push({ n: name(x.n), id: '', team: num(x.t, 0, q.nt - 1), ws: null, cur: 0 }); const p = q.pl[num(m.me, 0, q.pl.length - 1)]; if (!p) { rooms.delete(code); return ws.close(); } p.id = String(m.id || '').slice(0, 40); sit(q, p); return state(q, p); }
+      if (m.k === 'vack') { const code = String(m.code || ''); if (!/^[A-Z]{5}$/.test(code) || rooms.has(code) || rooms.size >= MAX_ROOMS || typeof m.d !== 'string' || !Array.isArray(m.pl)) return ws.send({ k: 'fel', t: 'Försök igen', igen: 1 }); const q = make(code); q.b = num(m.b, 0, 1e6); q.play = true; q.seed = m.seed | 0; q.map = num(m.map, 0, 5); q.size = num(m.size, 0, 2); q.diff = num(m.diff, 0, 2); q.nt = num(m.nt, 2, 4); q.ai = lag(q).filter(t => (m.ai || []).includes(t)); q.n = num(m.cur, 0, 1e9); q.base = { n: q.n, d: m.d, ai: m.as || null }; q.snapT = now; for (const x of m.pl.slice(0, MAX_IN)) q.pl.push({ n: name(x.n), id: '', team: num(x.t, 0, q.nt - 1), ws: null, cur: 0 }); const p = q.pl[num(m.me, 0, q.pl.length - 1)]; if (!p) { rooms.delete(code); return ws.close(); } p.id = String(m.id || '').slice(0, 40); sit(q, p); return state(q, p); }
       return;
     }
     const host = on(r)[0] === me;

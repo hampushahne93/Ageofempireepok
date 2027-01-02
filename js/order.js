@@ -7,7 +7,7 @@ const DRY = {
   Train: (b, t) => S.cmdTrain(b, t, true), Place: (us, t, x, z, m) => S.cmdPlace(us, t, x, z, m, true), Gate: b => S.cmdGate(b, true), Trade: (m, r, q) => S.cmdTrade(m, r, q, true), Tech: (b, k) => S.cmdTech(b, k, true), Buy: (b, k) => S.cmdBuy(b, k, true),
   Wall: (us, L, m) => Math.min(L.filter(([x, z]) => S.canPlace('wall', x, z, m)).length, Math.floor(S.G.teams[m].res.stone / S.BUILD.wall.cost.stone)), Bell: m => !S.G.teams[m].bell, Man: () => true, Job: (us, r) => us.length ? S.findJob(us[0], r) : null,
 };
-const BAD = ['cost', 'full', 'age', 'busy', 'max', 'need', 'one', 'place', 0, null];
+const BAD = ['cost', 'full', 'age', 'busy', 'max', 'need', 'men', 'one', 'place', 0, null];
 export const O = {}; for (const k in SIG) O[k] = (...a) => {
   if (!out) return S['cmd' + k](...a);
   const r = DRY[k] ? DRY[k](...a) : undefined; if (DRY[k] && BAD.includes(r)) return r;

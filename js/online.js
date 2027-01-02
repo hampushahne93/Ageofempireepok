@@ -20,17 +20,18 @@ export function initNet(h) {
   addEventListener('visibilitychange', () => { if (document.hidden) return; if (want && (!ws || ws.readyState > 1)) { clearTimeout(live); retry(0); } });
   const again = store(ses, 'epoker-rum'); if (code) { if (again === code && $('nName').value) connect({ k: 'in', code }); else { $('nCode').value = code; openMenu(); } }
 }
+const BUILD_ID = 2; // höjs när reglerna ändras, så att alla i ett rum kör samma regler
 async function openMenu() { err(''); show('nA'); $('nA').inert = !ready; if (!ready) { err('Kollar servern'); try { const r = await fetch('/halsa', { cache: 'no-store' }); ready = r.ok && (await r.text()).trim() === 'ok'; } catch { } $('nA').inert = false; err(''); if (!ready) return show('nX'); } if (!$('nName').value) $('nName').focus(); }
 function connect(first) {
   err(first.re ? '' : 'Ansluter'); store(loc, 'epoker-namn', myName()); leaving = false; want = true; net.first = first; const s = ws = new WebSocket(location.origin.replace(/^http/, 'ws') + '/spela'); let opened = false; if (first.k === 'in' && !first.re) { show('nA'); $('nCode').value = first.code; }
   const slow = setTimeout(() => { if (!opened) s.close(); }, 15000);
-  s.onopen = () => { opened = true; clearTimeout(slow); tryN = 0; const { re, ...m } = first; send({ ...m, n: myName(), id }); };
+  s.onopen = () => { opened = true; clearTimeout(slow); tryN = 0; const { re, ...m } = first; send({ ...m, n: myName(), id, b: BUILD_ID }); };
   s.onmessage = e => { if (s !== ws) return; let m; try { m = JSON.parse(e.data); } catch { return; } got(m); if (document.hidden && net.on) pump(60, true); };
   s.onclose = () => { clearTimeout(slow); if (s !== ws) return; ws = null; if (!want) return; if (room) { if (net.on) { net.still = true; box('Anslutningen bröts', 'Försöker ansluta igen', 0); } retry(Math.min(5000, 700 * 1.6 ** tryN++)); } else { want = false; err(opened ? $('nErr').textContent === 'Ansluter' ? 'Det gick inte att ansluta' : $('nErr').textContent : 'Servern svarar inte. Försök igen om en stund'); } };
 }
 const retry = ms => { live = setTimeout(() => { if (want && room && (!ws || ws.readyState > 1)) connect({ k: 'in', code: room.code, re: 1 }); }, ms); };
 // Servern kan ha startat om. Då lägger vi tillbaka matchen som vi har den
-const revive = () => send({ k: 'vack', code: room.code, d: S.snap(), as: ais.map(a => a.save()), cur: net.cur, seed: game.seed, map: game.map, size: game.size, nt: game.nt, diff: game.diff, ai: game.ai, pl: room.pl, me: room.me, id });
+const revive = () => send({ k: 'vack', code: room.code, d: S.snap(), as: ais.map(a => a.save()), cur: net.cur, seed: game.seed, map: game.map, size: game.size, nt: game.nt, diff: game.diff, ai: game.ai, pl: room.pl, me: room.me, id, b: BUILD_ID });
 export function leave() { want = false; leaving = true; clearTimeout(live); send({ k: 'hej' }); const s = ws; ws = null; if (s) setTimeout(() => s.close(), 200); stop(); room = null; store(ses, 'epoker-rum', null); history.replaceState(null, '', location.pathname); show(null); }
 function stop() { net.on = false; net.still = false; setOut(null); at.clear(); S.setMe(0); document.body.classList.remove('online'); }
 export const again = () => send({ k: 'igen' });

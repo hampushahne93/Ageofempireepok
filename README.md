@@ -22,6 +22,10 @@ Skapa en **Web Service** från det här repot.
 - `js/sound.js`, `js/ljud.js`: ljudet och de inspelade ljuden (fri licens, CC0)
 - `server.js`: servern som skickar ut spelet, och som onlineläget byggs på senare
 
+## Familjer
+
+I byhallen går det att skapa kvinnor, högst en per man. De kostar 68 mat. Varje par får ett barn var tredje minut så länge det finns plats i husen, och barnet blir en arbetande bybo efter två minuter.
+
 ## Spela med vänner
 
 Tryck på Spela med vänner, skapa ett rum och skicka länken. Det kan vara två till fyra lag och upp till åtta spelare. Flera kan dela på ett lag, och ett lag utan spelare styrs av datorn. Sista laget som står kvar vinner.
