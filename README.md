@@ -22,6 +22,10 @@ Skapa en **Web Service** från det här repot.
 - `js/sound.js`, `js/ljud.js`: ljudet och de inspelade ljuden (fri licens, CC0)
 - `server.js`: servern som skickar ut spelet, och som onlineläget byggs på senare
 
+## Snabbkommandon
+
+Tryck F1 i spelet för hela listan. Varje kort visar sin tangent när man spelar med mus och tangentbord. Några av dem: H byhallen, Q bybo, punkt nästa lediga bybo, Ctrl och en siffra sparar en grupp och siffran väljer den. Tangenterna står i `js/keys.js`.
+
 ## Familjer
 
 I byhallen går det att skapa kvinnor, högst en per man. De kostar 68 mat. Varje par får ett barn var tredje minut så länge det finns plats i husen, och barnet blir en arbetande bybo efter två minuter.
