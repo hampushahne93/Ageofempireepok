@@ -121,23 +121,25 @@ export const ti = (x, z) => (x | 0) + (z | 0) * N;
 export const free = (x, z) => x >= 1 && z >= 1 && x < N - 1 && z < N - 1 && pass(G.block[(x | 0) + (z | 0) * N]);
 const pass = v => !v || v === 5 + PT;
 
-export function newGame({ seed = 1, diff = 1, onEvent = null, map = 0, size = 0 } = {}) {
+export function newGame({ seed = 1, diff = 1, onEvent = null, map = 0, size = 0, teams = 2 } = {}) {
   for (let tries = 0; ; tries++) {
-    gen(seed + tries * 101, false, map, size);
-    const a = G.bases[0], b = G.bases[1], p = findPath(a.x + 3.5, a.z + 3.5, { x0: b.x - 2, z0: b.z - 2, x1: b.x + 2, z1: b.z + 2 });
-    if (p && p.ok || tries > 20) break;
+    gen(seed + tries * 101, false, map, size, teams);
+    const a = G.bases[0], open = G.bases.slice(1).every(b => { const p = findPath(a.x + 3.5, a.z + 3.5, { x0: b.x - 2, z0: b.z - 2, x1: b.x + 2, z1: b.z + 2 }); return p && p.ok; });
+    if (open || tries > 20) break;
   }
   G.onEvent = onEvent; G.diff = diff;
   return G;
 }
-function gen(seed, bare, map = 0, size = 0) {
-  setN(SIZES[size].N); const old = !map && !size;
+function gen(seed, bare, map = 0, size = 0, nT = 2) {
+  setN(SIZES[size].N); const old = !map && !size && nT === 2;
   const R = rng(seed * 7919 + 13), nz = makeNoise(seed + 5);
   G = {
     seed, map, size, soft: new Uint8Array(N * N), gone: [], t: 0, id: 1, R, units: [], bld: [], nodes: [], proj: [], byId: new Map(), H: new Float32Array(HN * HN), block: new Uint8Array(N * N), nodeAt: new Array(N * N).fill(null),
-    teams: [0, 1].map(i => ({ i, age: 0, res: { food: 200, wood: 200, gold: 100, stone: 100, power: 0 }, pop: 0, cap: 0, kills: 0, lost: 0, got: 0, bonus: 1, tech: {}, price: { food: 100, wood: 100, stone: 130 } })), over: null, version: 0, kn: [new Uint8Array(N * N), new Uint8Array(N * N)], knT: 0,
+    teams: Array.from({ length: nT }, (_, i) => i).map(i => ({ i, age: 0, res: { food: 200, wood: 200, gold: 100, stone: 100, power: 0 }, pop: 0, cap: 0, kills: 0, lost: 0, got: 0, bonus: 1, tech: {}, price: { food: 100, wood: 100, stone: 130 } })), over: null, version: 0, kn: Array.from({ length: nT }, () => new Uint8Array(N * N)), knT: 0,
   };
   const flip = R() < .5; const c1 = { x: 19, z: N - 21 }, c2 = { x: N - 19, z: 21 }; G.bases = flip ? [c2, c1] : [c1, c2];
+  // Lag tre och fyra får samma läge, vridet ett kvarts varv
+  const turn4 = b => ({ x: N - b.z, z: b.x }); for (let i = 2; i < nT; i++) G.bases.push(turn4(G.bases[i - 2]));
   const db = (x, z) => Math.min(...G.bases.map(b => hyp(x - b.x, z - b.z)));
   const F = map && land(map, nz, db);
   for (let j = 0; j < HN; j++) for (let i = 0; i < HN; i++) {
@@ -153,7 +155,7 @@ function gen(seed, bare, map = 0, size = 0) {
   // Samma saker runt båda byarna så att det blir rättvist
   const a0 = R() * 6.28;
   G.bases.forEach((b, bi) => {
-    const s = bi ? Math.PI : 0, P = (a, d) => [b.x + cos(a0 + a + s) * d, b.z + sin(a0 + a + s) * d];
+    const s = [0, Math.PI, 1.5707963267948966, 4.71238898038469][bi], P = (a, d) => [b.x + cos(a0 + a + s) * d, b.z + sin(a0 + a + s) * d];
     clump('berry', ...P(0, 7.5), 7); clump('gold', ...P(1.2, 10), 5); clump('stone', ...P(2.2, 11.5), 4); clump('deer', ...P(3.3, 11), 4); clump('gold', ...P(5.4, 19), 5);
     for (const [a, d] of [[4.1, 12], [4.7, 13.5], [2.8, 15.5], [.55, 14.5]]) clump('tree', ...P(a, d), 26);
   });
@@ -185,22 +187,22 @@ function land(map, nz, db) {
   const C = N / 2;
   return (x, z) => {
     const d = db(x, z), away = ss(11, 21, d), edge = Math.min(x, z, N - x, N - z), [al, ac] = axis(x, z), fine = nz(x * .22, z * .22, 2) * .22, low = nz(x * .045, z * .045, 3); let h = Math.max(.3, .45 + (sq(low) * 4.4 - .45) * away + fine), soft = 0, rock = 0;
-    if (map === 1) { const q = Math.abs(al - bendy(nz, ac, 46)), w = ss(5.4, 3.1, q); let f = 0; for (const p of [0, -.36 * N, .36 * N]) f = Math.max(f, ss(4.6, 2.9, Math.abs(ac - p))); h = h * (1 - w) + (f * -.07 + (1 - f) * -1.25) * w; if (f > .5 && w > .3) soft = 1; }
+    if (map === 1) { const q = Math.abs(al - bendy(nz, ac, 46)), w = ss(5.4, 3.1, q) * ss(13, 18, d); let f = 0; for (const p of [0, -.36 * N, .36 * N]) f = Math.max(f, ss(4.6, 2.9, Math.abs(ac - p))); h = h * (1 - w) + (f * -.07 + (1 - f) * -1.25) * w; if (f > .5 && w > .3) soft = 1; }
     else if (map === 2) { h = Math.max(.34, .5 + (sq(nz(x * .05, z * .028, 2)) * 3.4 - .5) * away + fine * .6); const q = hyp(x - C, z - C) + (nz(x * .09 + 60, z * .09 + 60, 2) - .5) * 9, r = .1 * N, w = ss(r + 1.8, r - 2.2, q); h = h * (1 - w) + -1.25 * w; rock = ss(.635, .675, nz(x * .07 + 70, z * .07 + 70, 2)) * ss(19, 24, d) * ss(r + 9, r + 13, q) * ss(1, 4, edge); h += rock * 1.5; }
     else if (map === 3) { const lake = nz(x * .06 + 40, z * .06 + 40, 2), w = ss(.3, .22, lake) * ss(15, 21, d) * ss(2, 7, edge); h = h * (1 - w) + -1.2 * w; }
     else if (map === 4) { const q = hyp(x - C, z - C), w = Math.max(ss(.225 * N, .185 * N, q + (nz(x * .07 + 30, z * .07 + 30, 2) - .5) * 15) * ss(4.4, 6.4, q), ss(.335, .27, nz(x * .055 + 40, z * .055 + 40, 2)) * ss(15, 22, d) * ss(2, 7, edge)); h = h * (1 - w) + .04 * w; if (w > .55) soft = 1; }
-    else if (map === 5) { const q = Math.abs(al - bendy(nz, ac, 40)) + (nz(x * .16 + 15, z * .16 + 15, 2) - .5) * 3.4; let f = 0; for (const p of [0, -.38 * N, .38 * N]) f = Math.max(f, ss(4.4, 2.9, Math.abs(ac - p))); const pond = ss(.3, .25, nz(x * .06 + 40, z * .06 + 40, 2)) * ss(15, 22, d) * ss(2, 7, edge); rock = Math.max(ss(6.6, 4.2, q) * (1 - f), ss(.665, .7, nz(x * .075 + 70, z * .075 + 70, 2)) * ss(20, 25, d) * ss(5, 9, Math.abs(ac)) * (1 - f)); h += rock * 1.7; const w = pond * (1 - Math.min(1, rock * 3)); h = h * (1 - w) + .04 * w; if (w > .55) soft = 1; }
+    else if (map === 5) { const q = Math.abs(al - bendy(nz, ac, 40)) + (nz(x * .16 + 15, z * .16 + 15, 2) - .5) * 3.4; let f = 0; for (const p of [0, -.38 * N, .38 * N]) f = Math.max(f, ss(4.4, 2.9, Math.abs(ac - p))); const pond = ss(.3, .25, nz(x * .06 + 40, z * .06 + 40, 2)) * ss(15, 22, d) * ss(2, 7, edge); rock = Math.max(ss(6.6, 4.2, q) * (1 - f) * ss(17, 23, d), ss(.665, .7, nz(x * .075 + 70, z * .075 + 70, 2)) * ss(20, 25, d) * ss(5, 9, Math.abs(ac)) * (1 - f)); h += rock * 1.7; const w = pond * (1 - Math.min(1, rock * 3)); h = h * (1 - w) + .04 * w; if (w > .55) soft = 1; }
     return [h, soft, rock];
   };
 }
 // Skog och fyndigheter utanför byarna. Allt viktigt läggs parvis, lika långt från båda byarna
 function wild({ map, R, nz, db, put, clump, F }) {
-  const C = N / 2, A = N * N / 9216, pair = (k, n, lo = 21, hi = 999, ok = null) => { for (let t = 0; t < 60; t++) { const x = 4 + R() * (N - 8), z = 4 + R() * (N - 8), d = db(x, z); if (d < lo || d > hi || ok && !ok(x, z) || G.block[ti(x, z)] || G.soft[ti(x, z)] || G.block[ti(N - x, N - z)] || G.soft[ti(N - x, N - z)]) continue; clump(k, x, z, n); clump(k, N - x, N - z, n); return; } };
-  const ring = (k, n, r) => { const a = R() * 6.28; for (const s of [0, Math.PI]) clump(k, C + cos(a + s) * r, C + sin(a + s) * r, n); };
+  const C = N / 2, A = N * N / 9216, four = G.bases.length > 2, pair = (k, n, lo = 21, hi = 999, ok = null) => { for (let t = 0; t < 60; t++) { const x = 4 + R() * (N - 8), z = 4 + R() * (N - 8), d = db(x, z); if (d < lo || d > hi || ok && !ok(x, z) || G.block[ti(x, z)] || G.soft[ti(x, z)] || G.block[ti(N - x, N - z)] || G.soft[ti(N - x, N - z)]) continue; clump(k, x, z, n); clump(k, N - x, N - z, n); if (four) { clump(k, N - z, x, n); clump(k, z, N - x, n); } return; } };
+  const ring = (k, n, r) => { const a = R() * 6.28; for (const s of four ? [0, 1.5708, Math.PI, 4.7124] : [0, Math.PI]) clump(k, C + cos(a + s) * r, C + sin(a + s) * r, n); };
   if (map === 2) { for (let i = 0; i < 3; i++) ring('gold', 6, .1 * N + 4); ring('stone', 5, .1 * N + 5); } else if (map === 4) { clump('gold', C, C, 8); clump('stone', C + 1, C + 1, 4); } else if (map === 5) { ring('gold', 6, 9); ring('stone', 5, 12); } else { clump('gold', C + R() * 8 - 4, C + R() * 8 - 4, 7); ring('stone', 5, 9); }
   const m = Math.max(1, Math.round(A * 1.2)); for (let i = 0; i < m + 1; i++) pair('gold', 5); for (let i = 0; i < m; i++) { pair('stone', 5); pair('deer', 4); pair('berry', 6); }
   if (map === 2) for (let i = 0; i < 4 * A; i++) pair('tree', 16, 17, 44); if (map === 1) for (let i = 0; i < 2 * A; i++) pair('tree', 18, 17, 40);
-  const lane = (x, z) => { const [al, ac] = axis(x, z), wob = (nz(al * .07 + 300, 7.7, 2) - .5) * 9, b = .3 * N * Math.max(0, 1 - sq(al / (.52 * N))); return Math.min(Math.abs(ac - wob), Math.abs(ac - b - wob * .6), Math.abs(ac + b - wob * .6)); };
+  const lane = (x, z) => { const [al, ac] = axis(x, z), wob = (nz(al * .07 + 300, 7.7, 2) - .5) * 9, b = .3 * N * Math.max(0, 1 - sq(al / (.52 * N))); const o = Math.min(Math.abs(ac - wob), Math.abs(ac - b - wob * .6), Math.abs(ac + b - wob * .6)); return four ? Math.min(o, Math.abs(al - (nz(ac * .07 + 400, 3.3, 2) - .5) * 9)) : o; };
   const thr = [.575, .605, .68, .415, .56, .555][map], dens = [.82, .72, .55, .8, .78, .78][map], rare = [.006, .012, .005, .01, .009, .012][map], rim = map === 2 ? .3 : .75;
   for (let z = 1; z < N - 1; z++) for (let x = 1; x < N - 1; x++) {
     const f = nz(x * .075 + 90, z * .075 + 90, 3), e = Math.min(x, z, N - 1 - x, N - 1 - z), d = db(x, z); if (d <= 13) continue;
@@ -217,7 +219,7 @@ function killNode(n, quiet) { n.dead = 1; if (!quiet) G.gone.push(n.id); n.n = 0
 export const SAVE_V = 1;
 export function save() { const { seed, map, size, t, id, teams, gone, diff } = G; return { v: SAVE_V, seed, map, size, t, id, teams, gone, diff, units: G.units.filter(u => !u.dead).map(u => ({ ...u, path: null })), bld: G.bld, nodes: G.nodes.filter(n => !n.dead && (n.n < n.max || n.down)).map(n => [n.id, n.n, n.down || 0]) }; }
 export function load(d, onEvent) {
-  gen(d.seed, true, d.map || 0, d.size || 0); const gone = new Set(d.gone); for (const n of G.nodes) if (gone.has(n.id)) killNode(n, true); G.nodes = G.nodes.filter(n => !n.dead); for (const [i, n, w] of d.nodes) { const q = G.byId.get(i); if (q) { q.n = n; q.down = w; } }
+  gen(d.seed, true, d.map || 0, d.size || 0, d.teams.length); const gone = new Set(d.gone); for (const n of G.nodes) if (gone.has(n.id)) killNode(n, true); G.nodes = G.nodes.filter(n => !n.dead); for (const [i, n, w] of d.nodes) { const q = G.byId.get(i); if (q) { q.n = n; q.down = w; } }
   Object.assign(G, { t: d.t, id: d.id, teams: d.teams, gone: d.gone, diff: d.diff, units: d.units, bld: d.bld, R: rng(d.seed + d.t | 0), onEvent });
   for (const b of G.bld) { G.byId.set(b.id, b); if (!BUILD[b.t].walk) for (let j = b.z0; j < b.z0 + b.s; j++) for (let i = b.x0; i < b.x0 + b.s; i++) G.block[i + j * N] = b.t === 'gate' ? 5 + b.team : 3; } for (const T of G.teams) { T.res.power ||= 0; T.tech ||= {}; T.price ||= { food: 100, wood: 100, stone: 130 }; } for (const u of G.units) { G.byId.set(u.id, u); u.repath = 0; if (u.o.counted) { const n = G.byId.get(u.o.n); if (n && !n.b) n.users++; } } recount(); look(); G.version++; return G;
 }
@@ -228,7 +230,7 @@ export function snap() {
   return JSON.stringify({ v: SAVE_V, seed, map, size, t, id, teams, gone, diff, proj, over, knT, r: G.R.get(), ver: G.version, pt: PT, kn: G.kn.map(pk), bld: G.bld, units: G.units.map(u => u.path ? { ...u, path: null, pp: [u.path.ok ? 1 : 0, u.path] } : u), nodes: G.nodes.filter(n => n.n < n.max || n.down || n.users).map(n => [n.id, n.n, n.down || 0, n.users]) });
 }
 export function unsnap(str, onEvent) {
-  const d = JSON.parse(str); gen(d.seed, true, d.map || 0, d.size || 0); const gone = new Set(d.gone); for (const n of G.nodes) if (gone.has(n.id)) killNode(n, true); G.nodes = G.nodes.filter(n => !n.dead); for (const [i, n, w, k] of d.nodes) { const q = G.byId.get(i); if (q) { q.n = n; if (w) q.down = w; q.users = k; } }
+  const d = JSON.parse(str); gen(d.seed, true, d.map || 0, d.size || 0, d.teams.length); const gone = new Set(d.gone); for (const n of G.nodes) if (gone.has(n.id)) killNode(n, true); G.nodes = G.nodes.filter(n => !n.dead); for (const [i, n, w, k] of d.nodes) { const q = G.byId.get(i); if (q) { q.n = n; if (w) q.down = w; q.users = k; } }
   Object.assign(G, { t: d.t, id: d.id, teams: d.teams, gone: d.gone, diff: d.diff, units: d.units, bld: d.bld, proj: d.proj, over: d.over, knT: d.knT, onEvent }); G.R.set(d.r); d.kn.forEach((s, i) => upk(s, G.kn[i]));
   for (const b of G.bld) { G.byId.set(b.id, b); if (!BUILD[b.t].walk) for (let j = b.z0; j < b.z0 + b.s; j++) for (let i = b.x0; i < b.x0 + b.s; i++) G.block[i + j * N] = b.t === 'gate' ? 5 + b.team : 3; }
   for (const u of G.units) { if (u.pp) { u.path = u.pp[1]; u.path.ok = !!u.pp[0]; delete u.pp; } if (!u.dead) G.byId.set(u.id, u); } PT = d.pt; G.version = d.ver; return G;
@@ -294,8 +296,14 @@ function removeBuilding(b) {
   G.byId.delete(b.id); G.bld = G.bld.filter(x => x !== b); G.version++; recount(); ev('buildGone', b); checkWin();
 }
 function recount() { for (const t of G.teams) { t.pop = 0; t.cap = 0; } for (const u of G.units) if (!u.dead) G.teams[u.team].pop++; for (const b of G.bld) { if (b.done) G.teams[b.team].cap += BUILD[b.t].pop || 0; if (b.q.length && UNITS[b.q[0].t] && b.q[0].on) G.teams[b.team].pop++; } for (const t of G.teams) t.cap = Math.min(t.cap, POP_MAX); }
-function checkWin() { if (G.over) return; for (const t of [0, 1]) if (!G.bld.some(b => b.team === t && !BUILD[b.t].walk && !BUILD[b.t].wall && b.t !== 'house' && b.t !== 'butcher' && b.t !== 'shield' && b.done)) { G.over = { win: 1 - t }; ev('over', G.over); } }
-export function resign(t) { if (!G.over) { G.over = { win: 1 - t }; ev('over', G.over); } }
+const MAIN = b => b.done && !BUILD[b.t].walk && !BUILD[b.t].wall && b.t !== 'house' && b.t !== 'butcher' && b.t !== 'shield';
+function checkWin() { if (G.over) return; for (const T of G.teams) if (!T.out && !G.bld.some(b => b.team === T.i && MAIN(b))) knock(T.i); }
+// Ett lag är utslaget. Sista laget som står kvar vinner
+function knock(t) {
+  const T = G.teams[t]; if (G.over || T.out) return; T.out = 1; const L = G.teams.filter(q => !q.out); if (L.length === 1) { G.over = { win: L[0].i }; ev('over', G.over); return; }
+  ev('out', { team: t }); for (const u of G.units.slice()) if (u.team === t && !u.dead) die(u); for (const b of G.bld.slice()) if (b.team === t && !b.dead) removeBuilding(b);
+}
+export function resign(t) { knock(t); }
 
 // ---------- Kommandon ----------
 export const afford = (team, c) => { const r = G.teams[team].res; for (const k in c) if (r[k] < c[k]) return false; return true; };

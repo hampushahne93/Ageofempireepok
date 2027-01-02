@@ -24,7 +24,7 @@ Skapa en **Web Service** från det här repot.
 
 ## Spela med vänner
 
-Tryck på Spela med vänner, skapa ett rum och skicka länken. Upp till fyra spelare delas på blått och rött lag. Ett lag utan spelare styrs av datorn.
+Tryck på Spela med vänner, skapa ett rum och skicka länken. Det kan vara två till fyra lag och upp till åtta spelare. Flera kan dela på ett lag, och ett lag utan spelare styrs av datorn. Sista laget som står kvar vinner.
 
 - `online.js`: rummen på servern. Den håller takten och skickar ordrarna vidare
 - `js/online.js`: lobby och anslutning i spelet

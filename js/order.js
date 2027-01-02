@@ -19,6 +19,6 @@ export function run(team, c) {
   try {
     const k = c[0]; if (k === 'Resign') return S.resign(team); if (k === 'Cheat') return S.cheat(team); if (!Object.hasOwn(SIG, k)) return; const a = [], own = i => { const e = S.G.byId.get(i); return e && e.team === team && !e.dead ? e : null; };
     for (let i = 0; i < SIG[k].length; i++) { const q = SIG[k][i], v = c[i + 1]; if (q === 'u') { const l = v.map(own).filter(e => e && e.u); if (!l.length) return; a.push(l); } else if (q === 't') a.push(team); else if (q === 'v') a.push(v); else { const e = q === 'e' ? S.G.byId.get(v) : own(v); if (!e || q === 'b' && !e.b) return; a.push(e); } }
-    if (k === 'Place' && (!S.BUILD[a[1]] || !Number.isInteger(a[2]) || !Number.isInteger(a[3])) || k === 'Attack' && a[1].team !== 1 - team || k === 'Move' && !(Number.isFinite(a[1]) && Number.isFinite(a[2])) || k === 'Train' && a[1] !== 'age' && !S.BUILD[a[0].t].train?.includes(a[1]) || k === 'Gather' && a[1].b && a[1].team !== team) return; S['cmd' + k](...a);
+    if (k === 'Place' && (!S.BUILD[a[1]] || !Number.isInteger(a[2]) || !Number.isInteger(a[3])) || k === 'Attack' && (a[1].team === undefined || a[1].team === team) || k === 'Move' && !(Number.isFinite(a[1]) && Number.isFinite(a[2])) || k === 'Train' && a[1] !== 'age' && !S.BUILD[a[0].t].train?.includes(a[1]) || k === 'Gather' && a[1].b && a[1].team !== team) return; S['cmd' + k](...a);
   } catch (e) { console.error(e); }
 }

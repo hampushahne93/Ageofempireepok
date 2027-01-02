@@ -4,8 +4,9 @@ import { N, makeNoise, rng } from './sim.js';
 export const U = { fow: { value: null }, fowOn: { value: 1 }, time: { value: 0 }, n: { value: 96 }, snow: { value: 0 } };
 // Blad och strån ska inte bli svarta på baksidan
 export const soft = s => { s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0')); };
-export const TEAM = [new THREE.Color('#1f56c4'), new THREE.Color('#b8201c')];
-export const TEAM_CSS = ['#4d86ff', '#ff4a3d'];
+export const TEAM = [new THREE.Color('#1f56c4'), new THREE.Color('#b8201c'), new THREE.Color('#1c8440'), new THREE.Color('#d99c0c')];
+export const TEAM_N = ['Blåa laget', 'Röda laget', 'Gröna laget', 'Gula laget'];
+export const TEAM_CSS = ['#4d86ff', '#ff4a3d', '#4cc763', '#ffcb3a'];
 
 // Dimman läggs på i alla material
 export function fowPatch(s) {
@@ -97,7 +98,7 @@ export function initMaterials() {
   M.tile = std(pair(512, 4, tiles([186, 92, 58], 46, 10, 7, true), 12), { roughness: .8 });
   M.slate = std(pair(512, 3, tiles([98, 104, 116], 36, 9, 11, false), 13), { roughness: .7 });
   M.hide = std(pair(256, 2, hide, 14)); const cl = pair(256, 1.4, cloth, 15);
-  M.cloth0 = std(cl, { color: TEAM[0], side: THREE.DoubleSide }); M.cloth1 = std(cl, { color: TEAM[1], side: THREE.DoubleSide });
+  M.cloth0 = std(cl, { color: TEAM[0], side: THREE.DoubleSide }); for (let i = 1; i < 4; i++) M['cloth' + i] = std(cl, { color: TEAM[i], side: THREE.DoubleSide });
   M.linen = std(cl, { color: '#c9b48c', side: THREE.DoubleSide });
   M.straw = std(pair(256, 3, strands([[206, 172, 92], [186, 150, 76], [222, 190, 116]], 0, 40, 2600, 2, .7), 16), { roughness: 1 });
   M.earth = std(T.soil); M.iron = mk(new THREE.MeshStandardMaterial({ color: '#6d7078', roughness: .45, metalness: .85 }), wear(.6)); M.bronze = mk(new THREE.MeshStandardMaterial({ color: '#b98545', roughness: .38, metalness: .9 }));
@@ -109,7 +110,7 @@ export function initMaterials() {
   M.deck = std(pair(512, 2.2, (x, y, q, S) => { x.fillStyle = '#7f868c'; x.fillRect(0, 0, S, S); y.fillStyle = '#999'; y.fillRect(0, 0, S, S); const n = 4, w = S / n; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const v = (q() - .5) * 22; x.fillStyle = rgb(126 + v, 133 + v, 139 + v); x.beginPath(); x.roundRect(i * w + 3, j * w + 3, w - 6, w - 6, 10); x.fill(); y.fillStyle = '#ccc'; y.beginPath(); y.roundRect(i * w + 4, j * w + 4, w - 8, w - 8, 10); y.fill(); x.strokeStyle = 'rgba(40,46,52,.7)'; x.lineWidth = 3; x.strokeRect(i * w, j * w, w, w); if (q() < .3) for (let k = 0; k < 7; k++) { x.fillStyle = 'rgba(40,46,52,.55)'; x.fillRect(i * w + 24, j * w + 26 + k * 11, w - 48, 4); y.fillStyle = '#222'; y.fillRect(i * w + 24, j * w + 26 + k * 11, w - 48, 4); } } blotch(x, S, q, 26, [60, 60, 58], .25, S * .1); grain(x, S, q, 9000, .1); grain(y, S, q, 9000, .15); }, 47), { roughness: .7, metalness: .2, wg: .8 });
   M.glass = std(pair(256, .6, (x, y, q, S) => { for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { const v = q() * 26, lit = q() < .2; x.fillStyle = lit ? '#e8cf8e' : rgb(26 + v, 48 + v, 66 + v); x.fillRect(i * 64, j * 64, 64, 64); x.fillStyle = 'rgba(190,200,208,.9)'; x.fillRect(i * 64, j * 64, 4, 64); x.fillRect(i * 64, j * 64, 64, 4); } y.fillStyle = '#888'; y.fillRect(0, 0, S, S); }, 45), { roughness: .1, metalness: .6, envMapIntensity: 1.6, wg: .15 });
   const plain = ({ wg, ...o }) => mk(new THREE.MeshStandardMaterial(o), wg ? wear(wg) : undefined); M.steel = plain({ wg: .7, color: '#a3abb2', roughness: .42, metalness: .75 }); M.gun = plain({ wg: .5, color: '#3d4247', roughness: .45, metalness: .7 }); M.asphalt = std(pair(256, 1.5, (x, y, q, S) => { x.fillStyle = '#3c3e40'; x.fillRect(0, 0, S, S); y.fillStyle = '#777'; y.fillRect(0, 0, S, S); grain(x, S, q, 16000, .2); grain(y, S, q, 16000, .4); blotch(x, S, q, 14, [30, 30, 32], .4, S * .16); }, 46), { roughness: .95 }); M.olive = plain({ wg: .8, color: '#5a6242', roughness: .8, metalness: .15 }); M.hazard = std({ map: tex((() => { const c = cv(128), x = c.getContext('2d'); x.fillStyle = '#e8b21c'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#1b1b1c'; for (let i = -2; i < 4; i++) { x.beginPath(); x.moveTo(i * 64, 128); x.lineTo(i * 64 + 32, 128); x.lineTo(i * 64 + 160, 0); x.lineTo(i * 64 + 128, 0); x.fill(); } return c; })()), normalMap: null });
-  M.glow = plain({ color: '#0a8fc4', emissive: '#00a8ff', emissiveIntensity: 1.0, roughness: .4 }); M.glowo = plain({ color: '#e0701c', emissive: '#ff5a08', emissiveIntensity: 1.0, roughness: .4 }); M.lamp = plain({ color: '#fff3cc', emissive: '#ffd98a', emissiveIntensity: 1.5, roughness: .5 }); M.paintw = plain({ wg: .6, color: '#eceff1', roughness: .5 }); M.paint0 = plain({ wg: .5, color: TEAM[0], roughness: .4, metalness: .2 }); M.paint1 = plain({ wg: .5, color: TEAM[1], roughness: .4, metalness: .2 });
+  M.glow = plain({ color: '#0a8fc4', emissive: '#00a8ff', emissiveIntensity: 1.0, roughness: .4 }); M.glowo = plain({ color: '#e0701c', emissive: '#ff5a08', emissiveIntensity: 1.0, roughness: .4 }); M.lamp = plain({ color: '#fff3cc', emissive: '#ffd98a', emissiveIntensity: 1.5, roughness: .5 }); M.paintw = plain({ wg: .6, color: '#eceff1', roughness: .5 }); M.paint0 = plain({ wg: .5, color: TEAM[0], roughness: .4, metalness: .2 }); for (let i = 1; i < 4; i++) M['paint' + i] = plain({ wg: .5, color: TEAM[i], roughness: .4, metalness: .2 });
   M.shieldw = plain({ color: '#48d8ff', emissive: '#1fb4ff', emissiveIntensity: 1.1, transparent: true, opacity: .5, depthWrite: false, side: THREE.DoubleSide });
   M.dome = mk(new THREE.MeshStandardMaterial({ color: '#9fe8ff', transparent: true, opacity: .28, roughness: .08, metalness: .3, envMapIntensity: 1.6, depthWrite: false, side: THREE.DoubleSide }));
   M.dark = mk(new THREE.MeshStandardMaterial({ color: '#120d0a', roughness: 1 }));

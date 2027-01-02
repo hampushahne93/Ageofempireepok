@@ -27,8 +27,8 @@ export class AI {
     if (hasOne(this.team, t)) return false; const w = this.v.filter(u => u.o.k !== 'build').sort((a, b) => hyp(a.x - p[0], a.z - p[1]) - hyp(b.x - p[0], b.z - p[1])).slice(0, nb); if (!w.length) return false;
     return typeof cmdPlace(w, t, p[0], p[1], this.team) === 'object';
   }
-  save() { return { t: this.t, next: this.next, wave: this.wave, atk: this.atk.map(u => u.id) }; }
-  restore(d) { this.t = d.t || 0; this.next = d.next; this.wave = d.wave; this.atk = d.atk.map(i => G.byId.get(i)).filter(Boolean); }
+  save() { return { tgt: this.tgt, t: this.t, next: this.next, wave: this.wave, atk: this.atk.map(u => u.id) }; }
+  restore(d) { this.t = d.t || 0; this.tgt = d.tgt; this.next = d.next; this.wave = d.wave; this.atk = d.atk.map(i => G.byId.get(i)).filter(Boolean); }
   think() {
     const T = this.T = G.teams[this.team], me = this.team; this.b = G.bld.filter(b => b.team === me); this.u = G.units.filter(u => u.team === me && !u.dead); this.v = this.u.filter(u => u.t === 'vill');
     const mil = this.u.filter(u => UNITS[u.t].mil), tc = this.b.find(b => b.t === 'tc' && b.done), home = tc || this.b[0] || this.u[0]; if (!home) return;
@@ -96,8 +96,8 @@ export class AI {
     // Anfall
     // Bara anfallsstyrkan går i väg, hemmavakten stannar och vaktar byn
     if (!threat && G.t > this.next && homeA.length >= this.wave + Math.min(guard, (G.t - this.next < 60 ? 1 : .35) * guard)) {
-      const go = homeA.slice().sort((a, b) => (b.t === 'treb') - (a.t === 'treb') || b.hp / b.max - a.hp / a.max).slice(0, Math.max(this.wave, homeA.length - guard)); this.atk.push(...go); this.wave = Math.min(45, this.wave + this.D.grow); this.next = G.t + this.D.gap; this.march(this.atk); if (G.onEvent) G.onEvent('march', { team: me, n: this.atk.length });
+      const go = homeA.slice().sort((a, b) => (b.t === 'treb') - (a.t === 'treb') || b.hp / b.max - a.hp / a.max).slice(0, Math.max(this.wave, homeA.length - guard)); this.atk.push(...go); this.wave = Math.min(45, this.wave + this.D.grow); this.next = G.t + this.D.gap; const al = G.teams.filter(t => t.i !== me && !t.out); if (al.length > 1) this.tgt = al[G.R() * al.length | 0].i; this.march(this.atk); if (G.onEvent) G.onEvent('march', { team: me, n: this.atk.length });
     } else { const f = this.atk.filter(u => u.o.k === 'idle'); if (f.length) this.march(f); }
   }
-  march(us) { const c = us[0]; let t = null, bd = 1e9; for (const b of G.bld) if (b.team !== this.team && !BUILD[b.t].walk && !BUILD[b.t].wall) { const d = hyp(b.x - c.x, b.z - c.z) + (b.t === 'house' ? 5 : 0); if (d < bd) { bd = d; t = b; } } if (!t) return; const dx = c.x - t.x, dz = c.z - t.z, d = hyp(dx, dz) || 1; if (d < 7) cmdAttack(us, t); else cmdMove(us, t.x + dx / d * 3, t.z + dz / d * 3, true); }
+  march(us) { const c = us[0], g = G.teams[this.tgt]; let t = null, bd = 1e9; for (const b of G.bld) if ((g && !g.out ? b.team === this.tgt : b.team !== this.team) && !BUILD[b.t].walk && !BUILD[b.t].wall) { const d = hyp(b.x - c.x, b.z - c.z) + (b.t === 'house' ? 5 : 0); if (d < bd) { bd = d; t = b; } } if (!t) return; const dx = c.x - t.x, dz = c.z - t.z, d = hyp(dx, dz) || 1; if (d < 7) cmdAttack(us, t); else cmdMove(us, t.x + dx / d * 3, t.z + dz / d * 3, true); }
 }

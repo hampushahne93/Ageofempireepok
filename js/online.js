@@ -1,7 +1,7 @@
 // Spela med vänner: lobby, anslutning och gemensam takt
 import * as S from './sim.js'; import { setOut, run } from './order.js'; import { DIFF } from './ai.js'; import { MAPS, SIZES } from './maps.js';
 const $ = i => document.getElementById(i), SITE = 'https://epoker.onrender.com';
-export const net = { on: false, have: 0, cur: 0, speed: 1, still: false, quiet: false, human: false };
+export const net = { out: t => { if (net.on) send({ k: 'ute', t }); }, on: false, have: 0, cur: 0, speed: 1, still: false, quiet: false, human: false };
 let ws = null, room = null, at = new Map(), ais = [], acc = 0, want = false, game = null, H = {}, tryN = 0, leaving = false, live = null, lastMsg = 0, ready = false;
 const store = (s, k, v) => { try { if (v === undefined) return s().getItem(k); v === null ? s().removeItem(k) : s().setItem(k, v); } catch { return null; } }, ses = () => sessionStorage, loc = () => localStorage;
 let id = store(ses, 'epoker-jag'); if (!id) { id = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); store(ses, 'epoker-jag', id); }
@@ -15,7 +15,7 @@ export function initNet(h) {
   $('nNew').onclick = () => connect({ k: 'ny' }); $('nJoin').onclick = () => { const c = $('nCode').value.toUpperCase().replace(/[^A-Z]/g, ''); if (c.length !== 5) return err('Koden har fem bokstäver'); connect({ k: 'in', code: c }); };
   $('nCode').onkeydown = e => { if (e.key === 'Enter') $('nJoin').click(); }; $('nName').onkeydown = e => { if (e.key === 'Enter') $($('nCode').value ? 'nJoin' : 'nNew').click(); };
   $('nShare').onclick = async () => { const u = link(); try { if (navigator.share && matchMedia('(pointer:coarse)').matches) { await navigator.share({ title: 'Epoker', text: 'Spela Epoker med mig!', url: u }); return; } await navigator.clipboard.writeText(u); $('nShare').textContent = 'Länken är kopierad'; } catch (e) { if (e.name !== 'AbortError') $('nShare').textContent = 'Ge din vän koden ovan'; } setTimeout(() => { $('nShare').textContent = 'Bjud in med länk'; }, 2600); };
-  $('nMap').onclick = () => H.pick({ map: room.map, size: room.size, ok: (m, z) => send({ k: 'karta', m, z }) }); $('nSwap').onclick = () => send({ k: 'lag' }); $('nGo').onclick = () => { $('nGo').disabled = true; send({ k: 'borja' }); setTimeout(() => { $('nGo').disabled = false; }, 2500); }; $('nLeave').onclick = () => leave(); $('nDiff').onclick = e => { const b = e.target.closest('button'); if (b) send({ k: 'svar', v: +b.dataset.i }); };
+  $('nMap').onclick = () => H.pick({ map: room.map, size: room.size, ok: (m, z) => send({ k: 'karta', m, z }) }); $('nLag').onclick = e => { const b = e.target.closest('button'); if (b) send({ k: 'lag', t: +b.dataset.t }); }; $('nAnt').onclick = e => { const b = e.target.closest('button'); if (b) send({ k: 'antal', v: +b.dataset.i }); }; $('nGo').onclick = () => { $('nGo').disabled = true; send({ k: 'borja' }); setTimeout(() => { $('nGo').disabled = false; }, 2500); }; $('nLeave').onclick = () => leave(); $('nDiff').onclick = e => { const b = e.target.closest('button'); if (b) send({ k: 'svar', v: +b.dataset.i }); };
   $('nCont').onclick = () => send({ k: 'paus', v: 0 }); $('nQuit').onclick = () => H.exit(); $('pAll').onclick = () => { H.closeMenu(); send({ k: 'paus', v: 1 }); };
   addEventListener('visibilitychange', () => { if (document.hidden) return; if (want && (!ws || ws.readyState > 1)) { clearTimeout(live); retry(0); } });
   const again = store(ses, 'epoker-rum'); if (code) { if (again === code && $('nName').value) connect({ k: 'in', code }); else { $('nCode').value = code; openMenu(); } }
@@ -30,7 +30,7 @@ function connect(first) {
 }
 const retry = ms => { live = setTimeout(() => { if (want && room && (!ws || ws.readyState > 1)) connect({ k: 'in', code: room.code, re: 1 }); }, ms); };
 // Servern kan ha startat om. Då lägger vi tillbaka matchen som vi har den
-const revive = () => send({ k: 'vack', code: room.code, d: S.snap(), as: ais.map(a => a.save()), cur: net.cur, seed: game.seed, map: game.map, size: game.size, diff: game.diff, ai: game.ai, pl: room.pl, me: room.me, id });
+const revive = () => send({ k: 'vack', code: room.code, d: S.snap(), as: ais.map(a => a.save()), cur: net.cur, seed: game.seed, map: game.map, size: game.size, nt: game.nt, diff: game.diff, ai: game.ai, pl: room.pl, me: room.me, id });
 export function leave() { want = false; leaving = true; clearTimeout(live); send({ k: 'hej' }); const s = ws; ws = null; if (s) setTimeout(() => s.close(), 200); stop(); room = null; store(ses, 'epoker-rum', null); history.replaceState(null, '', location.pathname); show(null); }
 function stop() { net.on = false; net.still = false; setOut(null); at.clear(); S.setMe(0); document.body.classList.remove('online'); }
 export const again = () => send({ k: 'igen' });
@@ -52,17 +52,17 @@ function got(m) {
 }
 let want2 = false;
 function drawLobby() {
-  show('nB'); $('nKod').textContent = room.code; for (const t of [0, 1]) { const e = $('nT' + t); e.replaceChildren(); const l = room.pl.map((p, i) => ({ ...p, i })).filter(p => p.t === t); for (const p of l) { const d = document.createElement('li'); d.textContent = p.n + (p.i === room.me ? ' (du)' : ''); e.append(d); } if (!l.length) { const d = document.createElement('li'); d.className = 'bot'; d.textContent = 'Datorn spelar'; e.append(d); } }
+  show('nB'); $('nKod').textContent = room.code; $('nLag').replaceChildren(...Array.from({ length: room.nt }, (_, t) => { const b = document.createElement('button'), h = document.createElement('b'), u = document.createElement('span'); b.dataset.t = t; b.className = 'l' + t; b.setAttribute('aria-pressed', room.pl[room.me]?.t === t); h.textContent = ['Blått', 'Rött', 'Grönt', 'Gult'][t] + ' lag'; const l = room.pl.map((p, i) => ({ ...p, i })).filter(p => p.t === t); u.textContent = l.length ? l.map(p => p.n + (p.i === room.me ? ' (du)' : '')).join(', ') : 'Datorn spelar'; if (!l.length) u.className = 'bot'; b.append(h, u); return b; })); $('nAnt').innerHTML = [2, 3, 4].map(n => `<button data-i="${n}" aria-pressed="${n === room.nt}"${room.host ? '' : ' disabled'}>${n} lag</button>`).join('');
   const M = MAPS[room.map], e = $('nMap'); e.disabled = !room.host; e.querySelector('img').src = `img/${M.k}.jpg`; e.querySelector('b').textContent = M.n; e.querySelector('span span').textContent = `${M.s}, storlek ${SIZES[room.size].n.toLowerCase()}${room.host ? '. Tryck för att byta' : ''}`;
-  const bot = !net.human; $('nDiff').hidden = !bot; $('nDiff').innerHTML = DIFF.map((d, i) => `<button data-i="${i}" aria-pressed="${i === room.diff}"${room.host ? '' : ' disabled'}>${d.n}</button>`).join(''); $('nGo').hidden = !room.host; const h = room.pl.find(p => p.on);
-  $('nHint').textContent = room.pl.length < 2 ? 'Bjud in en vän med länken eller koden' : !room.host ? 'Väntar på att ' + h.n + ' startar' : bot ? 'Ni styr samma rike tillsammans mot datorn' : 'Blått lag möter rött lag';
+  const used = new Set(room.pl.map(p => p.t)).size, bot = used < room.nt; $('nDiff').hidden = !bot; $('nDiff').innerHTML = DIFF.map((d, i) => `<button data-i="${i}" aria-pressed="${i === room.diff}"${room.host ? '' : ' disabled'}>${d.n}</button>`).join(''); $('nGo').hidden = !room.host; const h = room.pl.find(p => p.on);
+  $('nHint').textContent = room.pl.length < 2 ? 'Bjud in en vän med länken eller koden' : !room.host ? 'Väntar på att ' + h.n + ' startar' : used < 2 ? 'Ni styr samma rike tillsammans mot datorn' : bot ? 'Alla lag möter varandra. Datorn styr de tomma lagen' : 'Alla lag möter varandra';
 }
 
 // ---------- Matchen ----------
 function tick() { const c = at.get(net.cur); if (c) { for (const [t, o] of c) run(t, o); at.delete(net.cur); } S.step(1 / 30); for (const a of ais) a.step(1 / 30); net.cur++; if (net.cur % 30 === 0) send({ k: 'h', n: net.cur, h: S.hash() }); }
 function load(m) {
-  const old = net.on; game = { seed: m.seed, map: m.map, size: m.size, diff: m.diff, ai: m.ai }; S.setMe(m.team); at = new Map(m.log); net.cur = m.n; net.have = m.have; net.speed = m.speed; net.on = true; net.still = false; acc = 0; want2 = false; document.body.classList.add('online');
-  const keep = old ? H.remember() : null; if (m.snap) S.unsnap(m.snap, null); else S.newGame({ seed: m.seed, diff: m.diff, map: m.map, size: m.size }); ais = m.ai.map((t, i) => { const a = H.ai(t, m.diff); if (m.as && m.as[i]) a.restore(m.as[i]); return a; });
+  const old = net.on; game = { seed: m.seed, map: m.map, size: m.size, nt: m.nt, diff: m.diff, ai: m.ai }; S.setMe(m.team); at = new Map(m.log); net.cur = m.n; net.have = m.have; net.speed = m.speed; net.on = true; net.still = false; acc = 0; want2 = false; document.body.classList.add('online');
+  const keep = old ? H.remember() : null; if (m.snap) S.unsnap(m.snap, null); else S.newGame({ seed: m.seed, diff: m.diff, map: m.map, size: m.size, teams: m.nt }); ais = m.ai.map((t, i) => { const a = H.ai(t, m.diff); if (m.as && m.as[i]) a.restore(m.as[i]); return a; });
   while (net.cur < net.have) tick(); setOut(o => send({ k: 'c', c: o })); show(null); H.begin(!m.snap && m.have < 30, keep); send({ k: 'h', n: net.cur });
 }
 // Räkna fram till där servern är, lite fortare om vi halkat efter
